@@ -21,6 +21,8 @@ import {
   ModerationAction,
   NearbyQuery,
   PatchMeReq,
+  PushPlatform,
+  PushTokenReq,
   ReactionBody,
   ReactionCountsRes,
   ReactionType,
@@ -522,5 +524,28 @@ describe('me schemas (API-002, API-003)', () => {
     expect(PatchMeReq.safeParse({ displayName: 'a'.repeat(41) }).success).toBe(false);
     expect(PatchMeReq.safeParse({ locale: 'x' }).success).toBe(false);
     expect(PatchMeReq.safeParse({ consentVersion: '' }).success).toBe(false);
+  });
+});
+
+describe('push token schemas (API-017)', () => {
+  it('validates PushPlatform and PushTokenReq and rejects invalid payloads', () => {
+    expect(PushPlatform.options).toEqual(['android', 'ios']);
+    expect(
+      PushTokenReq.parse({
+        token: '  ExponentPushToken[abcdefghijklmnop]  ',
+        platform: 'android',
+      }),
+    ).toEqual({
+      token: 'ExponentPushToken[abcdefghijklmnop]',
+      platform: 'android',
+    });
+    expect(PushTokenReq.parse({ token: '0123456789', platform: 'ios' }).platform).toBe('ios');
+    expect(PushTokenReq.safeParse({ token: 'short', platform: 'android' }).success).toBe(false);
+    expect(PushTokenReq.safeParse({ token: 'a'.repeat(513), platform: 'ios' }).success).toBe(
+      false,
+    );
+    expect(
+      PushTokenReq.safeParse({ token: 'ExponentPushToken[abc123]', platform: 'web' }).success,
+    ).toBe(false);
   });
 });

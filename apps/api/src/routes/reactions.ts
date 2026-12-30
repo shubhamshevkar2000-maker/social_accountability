@@ -1,5 +1,5 @@
 import { ReactionBody, ReactionType } from '@civicpulse/shared';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../plugins/errorHandler.js';
 import type { RbacGuards } from '../plugins/rbac.js';
@@ -8,6 +8,7 @@ import type { ReactionService } from '../services/verification.js';
 export interface ReactionRouteDeps {
   guards: RbacGuards;
   service: ReactionService;
+  rateLimitGuard?: preHandlerHookHandler;
 }
 
 const ReactionParamsSchema = z.object({
@@ -17,10 +18,11 @@ const ReactionParamsSchema = z.object({
 
 /** Registers API-011 (PUT) and API-012 (DELETE) /api/v1/issues/:id/reactions/:type. */
 export function registerReactionRoutes(app: FastifyInstance, deps: ReactionRouteDeps): void {
-  const preHandler = [
+  const preHandler: preHandlerHookHandler[] = [
     deps.guards.requireAuth,
     deps.guards.requireRole('citizen'),
     deps.guards.requireConsent,
+    ...(deps.rateLimitGuard ? [deps.rateLimitGuard] : []),
   ];
 
   app.put('/issues/:id/reactions/:type', { preHandler }, async (request) => {

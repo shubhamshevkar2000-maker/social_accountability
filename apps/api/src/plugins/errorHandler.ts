@@ -9,18 +9,21 @@ export class AppError extends Error {
   public readonly statusCode: HttpErrorStatus;
   public readonly code: string;
   public readonly details?: unknown;
+  public readonly retryAfterSeconds?: number;
 
   constructor(
     statusCode: HttpErrorStatus,
     code: string,
     message: string,
     details?: unknown,
+    retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
     this.code = code;
     this.details = details;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 
   static badRequest(message: string, details?: unknown, code = 'BAD_REQUEST'): AppError {
@@ -51,8 +54,12 @@ export class AppError extends Error {
     return new AppError(422, code, message, details);
   }
 
-  static tooManyRequests(message = 'Too many requests', code = 'RATE_LIMITED'): AppError {
-    return new AppError(429, code, message);
+  static tooManyRequests(
+    message = 'Too many requests',
+    retryAfterSeconds?: number,
+    code = 'RATE_LIMITED',
+  ): AppError {
+    return new AppError(429, code, message, undefined, retryAfterSeconds);
   }
 
   static serviceUnavailable(
@@ -92,6 +99,9 @@ export function registerErrorHandler(app: FastifyInstance): void {
       }
 
       if (error instanceof AppError) {
+        if (error.retryAfterSeconds !== undefined) {
+          reply.header('Retry-After', String(Math.max(1, Math.ceil(error.retryAfterSeconds))));
+        }
         return reply
           .code(error.statusCode)
           .send(formatError(error.code, error.message, requestId, error.details));

@@ -43,6 +43,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: new Date('2026-12-30T00:00:00Z'),
     consentVersion: 'v1',
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [],
   },
   [NO_CONSENT_ID]: {
@@ -54,6 +55,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: null,
     consentVersion: null,
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [],
   },
   [OFFICER_ID]: {
@@ -65,6 +67,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: new Date('2026-12-30T00:00:00Z'),
     consentVersion: 'v1',
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [],
   },
 };

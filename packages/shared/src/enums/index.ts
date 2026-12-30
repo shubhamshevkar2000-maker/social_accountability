@@ -89,3 +89,7 @@ export const ModerationAction = z.enum([
   'restore',
 ]);
 export type ModerationAction = z.infer<typeof ModerationAction>;
+
+/** Mirrors SQL check `push_tokens.platform` (docs/03 DB-013, API-017). */
+export const PushPlatform = z.enum(['android', 'ios']);
+export type PushPlatform = z.infer<typeof PushPlatform>;

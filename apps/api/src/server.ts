@@ -3,12 +3,21 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { type DatabaseClient } from './db/index.js';
 import { registerAuth, type AuthPluginOptions } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/errorHandler.js';
+import {
+  createReactionRateLimitGuard,
+  type SlidingWindowRateLimiter,
+} from './plugins/ratelimit.js';
 import { createRbacGuards, type RbacGuards } from './plugins/rbac.js';
 import { registerAppealRoutes } from './routes/appeals.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerIssueReadRoutes } from './routes/issues.read.js';
 import { registerIssueRoutes } from './routes/issues.js';
 import { createMeService, registerMeRoutes, type MeService } from './routes/me.js';
+import {
+  createPushTokenService,
+  registerPushRoutes,
+  type PushTokenService,
+} from './routes/push.js';
 import { registerReactionRoutes } from './routes/reactions.js';
 import {
   createUploadService,
@@ -66,6 +75,8 @@ export interface BuildServerOptions {
   issueReadService?: IssueReadService;
   reactionService?: ReactionService;
   appealService?: AppealService;
+  pushTokenService?: PushTokenService;
+  reactionRateLimiter?: SlidingWindowRateLimiter;
   wardService?: WardService;
   auth?: Omit<AuthPluginOptions, 'db' | 'supabaseUrl'>;
   checkDb?: () => Promise<boolean>;
@@ -167,6 +178,11 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
     options.appealService ??
     (db && issueReadService ? createAppealService(db, issueReadService) : undefined);
 
+  const pushTokenService =
+    options.pushTokenService ?? (db ? createPushTokenService(db) : undefined);
+
+  const reactionRateLimitGuard = createReactionRateLimitGuard(options.reactionRateLimiter);
+
   const wardService =
     options.wardService ?? (db ? createWardService(db) : undefined);
 
@@ -186,10 +202,17 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
         registerIssueReadRoutes(v1, { guards, service: issueReadService });
       }
       if (reactionService) {
-        registerReactionRoutes(v1, { guards, service: reactionService });
+        registerReactionRoutes(v1, {
+          guards,
+          service: reactionService,
+          rateLimitGuard: reactionRateLimitGuard,
+        });
       }
       if (appealService) {
         registerAppealRoutes(v1, { guards, service: appealService });
+      }
+      if (pushTokenService) {
+        registerPushRoutes(v1, { guards, service: pushTokenService });
       }
       if (wardService) {
         registerWardRoutes(v1, wardService);

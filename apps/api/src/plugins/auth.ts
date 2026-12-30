@@ -23,6 +23,7 @@ export interface AuthUser {
   readonly consentAcceptedAt: Date | null;
   readonly consentVersion: string | null;
   readonly locale: string;
+  readonly createdAt: Date;
   readonly scopes: readonly StaffScope[];
 }
 
@@ -106,6 +107,7 @@ export function createDbAuthUserLoader(db: DatabaseClient): AuthUserLoader {
         consentAcceptedAt: users.consentAcceptedAt,
         consentVersion: users.consentVersion,
         locale: users.locale,
+        createdAt: users.createdAt,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -132,6 +134,7 @@ export function createDbAuthUserLoader(db: DatabaseClient): AuthUserLoader {
       consentAcceptedAt: userRow.consentAcceptedAt,
       consentVersion: userRow.consentVersion,
       locale: userRow.locale,
+      createdAt: userRow.createdAt,
       scopes: assignmentRows,
     };
   };

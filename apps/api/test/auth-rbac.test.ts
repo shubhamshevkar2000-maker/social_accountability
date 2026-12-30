@@ -34,6 +34,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: new Date('2026-12-30T00:00:00Z'),
     consentVersion: 'v1',
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [],
   },
   '00000000-0000-4000-8000-000000000002': {
@@ -45,6 +46,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: null,
     consentVersion: null,
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [],
   },
   '00000000-0000-4000-8000-000000000003': {
@@ -56,6 +58,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: new Date('2026-12-30T00:00:00Z'),
     consentVersion: 'v1',
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [],
   },
   '00000000-0000-4000-8000-000000000004': {
@@ -67,6 +70,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: new Date('2026-12-30T00:00:00Z'),
     consentVersion: 'v1',
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [],
   },
   '00000000-0000-4000-8000-000000000005': {
@@ -78,6 +82,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: null,
     consentVersion: null,
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [{ wardId: WARD_A, departmentId: DEPT_ROADS }],
   },
   '00000000-0000-4000-8000-000000000006': {
@@ -89,6 +94,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: null,
     consentVersion: null,
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [{ wardId: WARD_A, departmentId: DEPT_ROADS }],
   },
   '00000000-0000-4000-8000-000000000007': {
@@ -100,6 +106,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: null,
     consentVersion: null,
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [{ wardId: WARD_A, departmentId: null }],
   },
   '00000000-0000-4000-8000-000000000008': {
@@ -111,6 +118,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: null,
     consentVersion: null,
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [{ wardId: WARD_A, departmentId: DEPT_ROADS }],
   },
   '00000000-0000-4000-8000-000000000009': {
@@ -122,6 +130,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: null,
     consentVersion: null,
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [{ wardId: null, departmentId: DEPT_ROADS }],
   },
   '00000000-0000-4000-8000-000000000010': {
@@ -133,6 +142,7 @@ const FIXTURE_USERS: Record<string, AuthUser> = {
     consentAcceptedAt: null,
     consentVersion: null,
     locale: 'en',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
     scopes: [],
   },
 };

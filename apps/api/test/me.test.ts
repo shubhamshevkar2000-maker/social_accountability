@@ -26,6 +26,7 @@ const CITIZEN_USER: AuthUser = {
   consentAcceptedAt: null,
   consentVersion: null,
   locale: 'en',
+  createdAt: new Date('2026-12-01T00:00:00Z'),
   scopes: [{ wardId: WARD_ID, departmentId: null }],
 };
 

@@ -12,6 +12,7 @@ import {
 } from '../db/schema.js';
 import type { AuthUser } from '../plugins/auth.js';
 import { AppError } from '../plugins/errorHandler.js';
+import { assertReportRateLimit } from '../plugins/ratelimit.js';
 import {
   claimUploadIntent,
   PRIVATE_MEDIA_BUCKET,
@@ -185,6 +186,9 @@ export function createIssueService(deps: IssueServiceDeps): IssueService {
             objectPath: evidence?.objectPath ?? null,
           };
         }
+
+        // Enforce report quotas only for new issues (after idempotency replay check).
+        await assertReportRateLimit(tx, user);
 
         // Pre-check upload intent before calling Storage HEAD (avoid consuming on failed upload check).
         const [intent] = await tx

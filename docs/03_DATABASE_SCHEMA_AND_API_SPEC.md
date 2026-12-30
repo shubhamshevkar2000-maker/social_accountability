@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-03
-version: 1.0.5-draft
+version: 1.0.6-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2026-12-30
@@ -420,7 +420,7 @@ Guards: P public, U signed in, S staff in scope (plus `dept_head` within ward sc
 | API-014 | v1.1-Pilot | POST /issues/:id/comments | U citizen | `{kind, body}` → 201 |
 | API-015 | v1.1-Pilot | GET /issues/:id/comments | P | cursor → page |
 | API-016 | v1.1-Pilot | POST /issues/:id/resolution-votes | U reporter/confirmer | `{vote, reason?}` → tally |
-| API-017 | v1.0-MVP | POST /push-tokens | U | `{token, platform}` → 204 |
+| API-017 | v1.0-MVP | POST /push-tokens | U | PushTokenReq `{token, platform}` → 204 |
 | API-018 | v1.0-MVP | GET /wards/locate | P | `lat,lng` → `{ward: {id,name} or null}` |
 | API-019 | v1.0-MVP | GET /officer/issues | S | filters (incl. `unrouted=true` for `dept_head` in ward scope / global if `ward_id` null, and `super_admin`), cursor → page (sort: severity>=4 first, then age) |
 | API-020 | v1.0-MVP | POST /officer/issues/:id/acknowledge | S | `{note?}` → detail |

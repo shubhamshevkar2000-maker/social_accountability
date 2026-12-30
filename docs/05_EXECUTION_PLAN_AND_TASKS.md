@@ -26,7 +26,7 @@ Do tasks in order. Check the box only when the Done test passes. Stop at each ga
 - [x] **TASK-010** Create issue with synchronous ward lookup and outbox. Files: `routes/issues.ts`, `services/issues.ts`. Refs: API-006, DB-002/006/007/010/012, FR-007, FR-008. Done: 10 concurrent same-key calls create one issue; `ward_id` resolved via `ST_Covers` inside TX; consent required; works with AI worker and Redis off.
 - [x] **TASK-011** Feed, detail, timeline, mine, ward locate. Files: `routes/issues.read.ts`, `routes/wards.ts`. Refs: API-007–010, API-018, FR-009, FR-011, FR-014. Done: cursor pages (`recent`, `nearby`, `priority` formula with frozen `asOf`) without gaps; `flagged`/`manual_review` excluded from feed; no personal data; unverified/PII media uses `blur_path` signed URL or placeholder, `needs_community_verification` unblurred when `contains_pii=false`.
 - [x] **TASK-012** Reactions, community verification, and one-time appeal. Files: `routes/reactions.ts`, `routes/appeals.ts`, `services/verification.ts`. Refs: API-011/012/032, DB-006/008, FR-012–014. Done: self-confirm refused; third weighted confirmer verifies and routes; reporter can appeal a rejected issue once (`manual_review`), second appeal returns 409.
-- [ ] **TASK-013** Rate limits and push tokens. Files: `plugins/ratelimit.ts`, `routes/push.ts`. Refs: API-017, DB-013. Done: sixth report in an hour returns 429.
+- [x] **TASK-013** Rate limits and push tokens. Files: `plugins/ratelimit.ts`, `routes/push.ts`. Refs: API-017, DB-013. Done: sixth report in an hour returns 429.
 **Gate 1:** API integration tests pass.
 
 ## Milestone 2: Citizen mobile [v1.0-MVP]
