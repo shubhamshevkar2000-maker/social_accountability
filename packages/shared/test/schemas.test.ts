@@ -1,0 +1,466 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ApiError,
+  AppealReq,
+  AssignReq,
+  CaptureSource,
+  Category,
+  CreateIssueReq,
+  CursorPayload,
+  CursorQuery,
+  DecisionReq,
+  EvidenceKind,
+  Geo,
+  IssueCard,
+  IssueCardPage,
+  IssueDetail,
+  IssueStatus,
+  MAX_UPLOAD_SIZE_BYTES,
+  MediaPlaceholder,
+  ModerationAction,
+  NearbyQuery,
+  ReactionBody,
+  ReactionType,
+  ResolutionReq,
+  SignUploadReq,
+  SignUploadRes,
+  StaffAssignmentInput,
+  StatusReq,
+  TimelineEntry,
+  UpdateStaffReq,
+  UserRole,
+  VerificationStatus,
+  createPageSchema,
+} from '../src/index.js';
+import type { IssueDetail as IssueDetailType, Page, UserRole as UserRoleType } from '../src/index.js';
+
+const UUID_1 = '11111111-1111-4111-8111-111111111111';
+const UUID_2 = '22222222-2222-4222-8222-222222222222';
+const ISO_TS = '2026-12-30T05:00:00Z';
+
+const VALID_GEO = { lat: 19.0771, lng: 72.9986, accuracyM: 12.5 };
+
+const VALID_ISSUE_CARD = {
+  id: UUID_1,
+  category: 'pothole',
+  summary: 'Deep pothole near bus stop',
+  thumbnailUrl: 'https://example.supabase.co/storage/v1/object/public/issues/thumb.jpg',
+  location: VALID_GEO,
+  distanceM: 145.2,
+  verificationStatus: 'ai_verified',
+  status: 'open',
+  severity: 4,
+  confirmationCount: 3,
+  affectedCount: 7,
+  fromGallery: false,
+  createdAt: ISO_TS,
+} as const;
+
+describe('enums match docs/03 SQL and docs/04 Pydantic', () => {
+  it('validates all enum value sets', () => {
+    const role: UserRoleType = UserRole.parse('ward_officer');
+    expect(role).toBe('ward_officer');
+    expect(UserRole.options).toEqual([
+      'citizen',
+      'field_staff',
+      'ward_officer',
+      'dept_head',
+      'super_admin',
+    ]);
+    expect(Category.options).toEqual([
+      'pothole',
+      'garbage',
+      'open_manhole',
+      'exposed_wire',
+      'streetlight',
+      'water_leak',
+      'drainage',
+      'fallen_tree',
+      'encroachment',
+      'other',
+    ]);
+    expect(VerificationStatus.options).toEqual([
+      'pending_verification',
+      'ai_verified',
+      'needs_community_verification',
+      'community_verified',
+      'moderator_verified',
+      'flagged',
+      'rejected',
+      'manual_review',
+    ]);
+    expect(IssueStatus.options).toEqual([
+      'open',
+      'acknowledged',
+      'assigned',
+      'in_progress',
+      'resolved_pending_verification',
+      'resolved',
+      'closed',
+      'reopened',
+      'merged',
+    ]);
+    expect(ReactionType.options).toEqual(['confirm', 'im_affected', 'report_incorrect']);
+    expect(EvidenceKind.options).toEqual(['original', 'evidence', 'after']);
+    expect(CaptureSource.options).toEqual(['camera', 'gallery', 'browser']);
+    expect(MediaPlaceholder.options).toEqual(['pending', 'pii', 'hidden']);
+    expect(ModerationAction.options).toEqual([
+      'approve',
+      'reject',
+      'recategorise',
+      'hide',
+      'restore',
+    ]);
+  });
+
+  it('rejects invalid enum values', () => {
+    expect(UserRole.safeParse('admin').success).toBe(false);
+    expect(Category.safeParse('graffiti').success).toBe(false);
+    expect(VerificationStatus.safeParse('verified').success).toBe(false);
+    expect(IssueStatus.safeParse('pending').success).toBe(false);
+    expect(ReactionType.safeParse('upvote').success).toBe(false);
+    expect(EvidenceKind.safeParse('before').success).toBe(false);
+    expect(CaptureSource.safeParse('scanner').success).toBe(false);
+  });
+});
+
+describe('common schemas (Geo, ApiError, pagination)', () => {
+  it('validates Geo boundaries and rejects out-of-range coordinates', () => {
+    expect(Geo.parse(VALID_GEO)).toEqual(VALID_GEO);
+    expect(Geo.parse({ lat: -90, lng: -180, accuracyM: 0 }).lat).toBe(-90);
+    expect(Geo.parse({ lat: 90, lng: 180 }).lng).toBe(180);
+
+    expect(Geo.safeParse({ lat: 90.01, lng: 72.99 }).success).toBe(false);
+    expect(Geo.safeParse({ lat: -90.01, lng: 72.99 }).success).toBe(false);
+    expect(Geo.safeParse({ lat: 19.07, lng: 180.01 }).success).toBe(false);
+    expect(Geo.safeParse({ lat: 19.07, lng: -180.01 }).success).toBe(false);
+    expect(Geo.safeParse({ lat: 19.07, lng: 72.99, accuracyM: -1 }).success).toBe(false);
+  });
+
+  it('validates standard ApiError envelope', () => {
+    const parsed = ApiError.parse({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid request body',
+        details: { field: 'sizeBytes' },
+        requestId: 'req_123',
+      },
+    });
+    expect(parsed.error.code).toBe('VALIDATION_ERROR');
+    expect(ApiError.safeParse({ error: { code: 'ERR', message: 'Missing id' } }).success).toBe(
+      false,
+    );
+  });
+
+  it('validates CursorQuery, CursorPayload, and generic page helper', () => {
+    expect(CursorQuery.parse({})).toEqual({ limit: 20 });
+    expect(CursorQuery.parse({ cursor: 'abc', limit: '50' })).toEqual({
+      cursor: 'abc',
+      limit: 50,
+    });
+    expect(CursorQuery.safeParse({ limit: 0 }).success).toBe(false);
+    expect(CursorQuery.safeParse({ limit: 51 }).success).toBe(false);
+
+    expect(CursorPayload.parse({ sort: 'recent', createdAt: ISO_TS, id: UUID_1 }).sort).toBe(
+      'recent',
+    );
+    expect(
+      CursorPayload.parse({
+        sort: 'nearby',
+        originLat: 19.07,
+        originLng: 72.99,
+        distanceM: 0,
+        id: UUID_1,
+      }).sort,
+    ).toBe('nearby');
+    expect(
+      CursorPayload.parse({
+        sort: 'priority',
+        asOf: ISO_TS,
+        score: 42.5,
+        id: UUID_1,
+      }).sort,
+    ).toBe('priority');
+    expect(CursorPayload.safeParse({ sort: 'oldest', id: UUID_1 }).success).toBe(false);
+
+    const TimelinePage = createPageSchema(TimelineEntry);
+    const page: Page<{ toStatus: string }> = TimelinePage.parse({
+      items: [
+        {
+          toStatus: 'open',
+          actorType: 'citizen',
+          publicNote: 'Issue reported',
+          createdAt: ISO_TS,
+        },
+      ],
+      nextCursor: null,
+    });
+    expect(page.items).toHaveLength(1);
+  });
+});
+
+describe('upload schemas (API-005)', () => {
+  it('accepts valid SignUploadReq and SignUploadRes', () => {
+    expect(
+      SignUploadReq.parse({
+        purpose: 'original',
+        contentType: 'image/jpeg',
+        sizeBytes: MAX_UPLOAD_SIZE_BYTES,
+      }).sizeBytes,
+    ).toBe(2_097_152);
+    expect(
+      SignUploadReq.parse({
+        purpose: 'after',
+        contentType: 'image/jpeg',
+        sizeBytes: 300_000,
+        issueId: UUID_1,
+      }).issueId,
+    ).toBe(UUID_1);
+
+    expect(
+      SignUploadRes.parse({
+        uploadId: UUID_1,
+        signedUrl: 'https://example.supabase.co/storage/v1/upload/sign/abc',
+        token: 'tok_123',
+        path: 'raw/2026/photo.jpg',
+        expiresAt: ISO_TS,
+      }).uploadId,
+    ).toBe(UUID_1);
+  });
+
+  it('rejects oversized, non-positive, or non-JPEG uploads', () => {
+    expect(
+      SignUploadReq.safeParse({
+        purpose: 'original',
+        contentType: 'image/jpeg',
+        sizeBytes: 2_097_153,
+      }).success,
+    ).toBe(false);
+    expect(
+      SignUploadReq.safeParse({
+        purpose: 'original',
+        contentType: 'image/jpeg',
+        sizeBytes: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      SignUploadReq.safeParse({
+        purpose: 'original',
+        contentType: 'image/png',
+        sizeBytes: 1024,
+      }).success,
+    ).toBe(false);
+    expect(
+      SignUploadReq.safeParse({
+        purpose: 'evidence',
+        contentType: 'image/jpeg',
+        sizeBytes: 1024,
+        issueId: 'not-a-uuid',
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('issue schemas (API-006..012, API-032)', () => {
+  it('validates CreateIssueReq and rejects description > 500 chars', () => {
+    const valid = CreateIssueReq.parse({
+      uploadId: UUID_1,
+      description: '  Waterlogging near junction  ',
+      categoryHint: 'drainage',
+      location: VALID_GEO,
+      locationSource: 'gps',
+      capturedAt: ISO_TS,
+      captureSource: 'camera',
+    });
+    expect(valid.description).toBe('Waterlogging near junction');
+
+    expect(
+      CreateIssueReq.safeParse({
+        uploadId: UUID_1,
+        description: 'a'.repeat(501),
+        location: VALID_GEO,
+        locationSource: 'gps',
+        capturedAt: ISO_TS,
+        captureSource: 'camera',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates IssueCard, IssueCardPage, and IssueDetail (with placeholder and canAppeal)', () => {
+    expect(IssueCard.parse(VALID_ISSUE_CARD).id).toBe(UUID_1);
+    expect(
+      IssueCardPage.parse({
+        items: [VALID_ISSUE_CARD],
+        nextCursor: 'cursor_1',
+      }).items,
+    ).toHaveLength(1);
+
+    const detail: IssueDetailType = IssueDetail.parse({
+      ...VALID_ISSUE_CARD,
+      description: 'Large pothole blocking left lane',
+      reporterName: 'Resident',
+      isMine: true,
+      myReactions: ['confirm'],
+      rejectionReason: null,
+      appealedAt: null,
+      appealReason: null,
+      canAppeal: false,
+      departmentName: 'ROADS',
+      media: [
+        {
+          url: null,
+          kind: 'original',
+          blurred: true,
+          placeholder: 'pii',
+        },
+        {
+          url: 'https://example.supabase.co/storage/v1/object/public/issues/1.jpg',
+          kind: 'after',
+          blurred: false,
+          placeholder: null,
+        },
+      ],
+    });
+    expect(detail.canAppeal).toBe(false);
+    expect(detail.media[0]?.placeholder).toBe('pii');
+
+    expect(IssueCard.safeParse({ ...VALID_ISSUE_CARD, severity: 6 }).success).toBe(false);
+    expect(IssueDetail.safeParse({ ...detail, canAppeal: 'yes' }).success).toBe(false);
+    expect(
+      IssueDetail.safeParse({
+        ...detail,
+        media: [{ url: null, kind: 'original', blurred: true, placeholder: 'unknown' }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates NearbyQuery coercion and defaults', () => {
+    const parsed = NearbyQuery.parse({ lat: '19.0771', lng: '72.9986' });
+    expect(parsed).toEqual({
+      lat: 19.0771,
+      lng: 72.9986,
+      radiusM: 2000,
+      sort: 'recent',
+      limit: 20,
+    });
+    expect(NearbyQuery.safeParse({ lat: '19.07', lng: '72.99', radiusM: '499' }).success).toBe(
+      false,
+    );
+    expect(NearbyQuery.safeParse({ lat: '19.07', lng: '72.99', radiusM: '10001' }).success).toBe(
+      false,
+    );
+    expect(NearbyQuery.safeParse({ lat: '19.07', lng: '72.99', sort: 'popular' }).success).toBe(
+      false,
+    );
+  });
+
+  it('validates ReactionBody, AppealReq, and TimelineEntry', () => {
+    expect(ReactionBody.parse({})).toEqual({});
+    expect(ReactionBody.parse({ reason: '  Already fixed  ' }).reason).toBe('Already fixed');
+    expect(ReactionBody.safeParse({ reason: 'no' }).success).toBe(false);
+
+    expect(AppealReq.parse({ reason: '  Clear open manhole visible  ' }).reason).toBe(
+      'Clear open manhole visible',
+    );
+    expect(AppealReq.safeParse({ reason: 'bad' }).success).toBe(false);
+    expect(AppealReq.safeParse({ reason: 'x'.repeat(301) }).success).toBe(false);
+
+    expect(
+      TimelineEntry.parse({
+        toStatus: 'acknowledged',
+        actorType: 'staff',
+        publicNote: 'Department notified',
+        createdAt: ISO_TS,
+      }).toStatus,
+    ).toBe('acknowledged');
+  });
+});
+
+describe('officer and moderation schemas (API-021..023, API-028)', () => {
+  it('enforces ResolutionReq manual locationSource note rule', () => {
+    expect(
+      ResolutionReq.parse({
+        uploadId: UUID_1,
+        note: 'Fixed',
+        location: VALID_GEO,
+        locationSource: 'gps',
+        capturedAt: ISO_TS,
+      }).locationSource,
+    ).toBe('gps');
+
+    expect(
+      ResolutionReq.parse({
+        uploadId: UUID_1,
+        note: 'Repaired from depot desktop photo',
+        location: VALID_GEO,
+        locationSource: 'manual',
+        capturedAt: ISO_TS,
+      }).locationSource,
+    ).toBe('manual');
+
+    const shortManual = ResolutionReq.safeParse({
+      uploadId: UUID_1,
+      note: 'Too short',
+      location: VALID_GEO,
+      locationSource: 'manual',
+      capturedAt: ISO_TS,
+    });
+    expect(shortManual.success).toBe(false);
+    if (!shortManual.success) {
+      expect(shortManual.error.issues[0]?.path).toEqual(['note']);
+    }
+
+    expect(
+      ResolutionReq.safeParse({
+        uploadId: UUID_1,
+        note: '             ',
+        location: VALID_GEO,
+        locationSource: 'manual',
+        capturedAt: ISO_TS,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates StatusReq, AssignReq, and DecisionReq', () => {
+    expect(StatusReq.parse({ to: 'in_progress', note: 'Crew dispatched' }).to).toBe('in_progress');
+    expect(StatusReq.safeParse({ to: 'resolved' }).success).toBe(false);
+
+    expect(AssignReq.parse({ assigneeId: UUID_1 }).assigneeId).toBe(UUID_1);
+    expect(
+      AssignReq.parse({ departmentId: UUID_2, reason: 'Belongs to drainage' }).departmentId,
+    ).toBe(UUID_2);
+    expect(AssignReq.safeParse({ reason: 'Missing target' }).success).toBe(false);
+
+    expect(
+      DecisionReq.parse({ action: 'recategorise', category: 'water_leak', reason: 'Pipe burst' })
+        .category,
+    ).toBe('water_leak');
+    expect(DecisionReq.safeParse({ action: 'delete' }).success).toBe(false);
+  });
+});
+
+describe('admin schemas (API-034)', () => {
+  it('validates StaffAssignmentInput and rejects both fields null', () => {
+    expect(StaffAssignmentInput.parse({ wardId: UUID_1, departmentId: null }).wardId).toBe(UUID_1);
+    expect(
+      StaffAssignmentInput.parse({ wardId: null, departmentId: UUID_2 }).departmentId,
+    ).toBe(UUID_2);
+    expect(StaffAssignmentInput.safeParse({ wardId: null, departmentId: null }).success).toBe(
+      false,
+    );
+  });
+
+  it('validates UpdateStaffReq', () => {
+    const parsed = UpdateStaffReq.parse({
+      role: 'dept_head',
+      isModerator: true,
+      isSuspended: false,
+      assignments: [{ wardId: UUID_1, departmentId: UUID_2 }],
+    });
+    expect(parsed.role).toBe('dept_head');
+    expect(UpdateStaffReq.safeParse({ role: 'owner' }).success).toBe(false);
+    expect(
+      UpdateStaffReq.safeParse({ assignments: [{ wardId: null, departmentId: null }] }).success,
+    ).toBe(false);
+  });
+});

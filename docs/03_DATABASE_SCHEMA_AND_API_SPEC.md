@@ -1,9 +1,9 @@
 ---
 doc_id: DOC-03
-version: 1.0.1-draft
+version: 1.0.2-draft
 status: draft
 target_release: v1.0-MVP
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_docs: [DOC-01, DOC-02, DOC-04]
 ---
 # Database Schema and API Specification
@@ -368,7 +368,7 @@ export const IssueCard = z.object({ id: z.string().uuid(), category: Category.nu
 export const IssueDetail = IssueCard.extend({ description: z.string().nullable(),
   reporterName: z.string(), isMine: z.boolean(), myReactions: z.array(ReactionType),
   rejectionReason: z.string().nullable(), appealedAt: z.string().datetime().nullable(),
-  appealReason: z.string().nullable(), departmentName: z.string().nullable(),
+  appealReason: z.string().nullable(), canAppeal: z.boolean(), departmentName: z.string().nullable(),
   media: z.array(z.object({ url: z.string().url().nullable(), kind: EvidenceKind,
     blurred: z.boolean(), placeholder: z.enum(["pending","pii","hidden"]).nullable() })) });
 export const TimelineEntry = z.object({ toStatus: z.string(), actorType: z.string(),

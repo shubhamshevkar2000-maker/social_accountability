@@ -1,9 +1,9 @@
 ---
 doc_id: DOC-06
-version: 1.0.1-draft
+version: 1.0.2-draft
 status: draft
 target_release: v1.0-MVP
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_docs: [DOC-00, DOC-05]
 ---
 # Changelog and Versioning
@@ -32,6 +32,11 @@ related_docs: [DOC-00, DOC-05]
 Prompt for the agent: "Apply IDEA-xxx for vX.Y following docs/06 §3. Change docs only, then show me the diff."
 
 ## 4. Changelog
+### v1.0.2-draft (2026-12-30)
+**TASK-002 shared schema sync** (`docs/03` and `docs/06` bumped to `1.0.2-draft`):
+- **Appeal flag (`docs/03` §3):** Added `canAppeal: boolean` to `IssueDetail` to expose whether the current reporter may submit a one-time appeal under `API-032`.
+- **Standard envelopes (`packages/shared`):** Added `ApiError`, `CursorQuery`, `CursorPayload`, and `createPageSchema` helpers implementing `docs/03` §2 and §6.
+
 ### v1.0.1-draft (2026-12-29)
 **Audit consistency patch** (docs 01–06 bumped to `1.0.1-draft`; existing IDs preserved, new IDs appended):
 - **Blurred / unverified media (`docs/01`, `docs/03`, `docs/04`):** Added `issue_evidence.blur_path` (low-res Gaussian-blurred JPEG in private bucket generated in Stage 1 `AI-005`, served via 5 min signed URL) and `IssueDetail.media` nullable `url` + `placeholder: "pending" | "pii" | "hidden"`. Clarified `needs_community_verification` publishes unblurred `public_path` when `contains_pii=false` (`AI-015`).
