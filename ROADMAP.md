@@ -65,10 +65,10 @@ flowchart LR
 - [x] **`TASK-003`** Create SQL migrations (`0001_init.sql`, `0002_triggers.sql`) covering `DB-001`–`DB-017`, PostGIS & `pgvector` extensions, GiST/HNSW/B-Tree indexes, `set_updated_at()` triggers, guarded `broadcast_issue()` trigger, and deny-all RLS.
 - [x] **`TASK-004`** Configure `supabase/seed.sql` (`VASHI-PILOT` placeholder ward, 7 departments, all 10 category routing rules) and private/public storage buckets in `supabase/config.jsonc`.
 - [x] **`TASK-005`** Configure GitHub Actions CI (`.github/workflows/ci.yml`) running lint, typecheck, Vitest, and `pytest`.
-- [ ] **GATE 0:** Clean clone runs `pnpm install && pnpm lint && pnpm typecheck && supabase db reset` with zero errors.
+- [x] **GATE 0:** Clean clone runs `pnpm install && pnpm lint && pnpm typecheck && supabase db reset` with zero errors.
 
 ### Milestone 1: Core API & Auth (Weeks 1–2)
-- [ ] **`TASK-006`** Fastify server skeleton, structured error format, request IDs, and `GET /health` (`API-001`).
+- [x] **`TASK-006`** Fastify server skeleton, structured error format, request IDs, and `GET /health` (`API-001`).
 - [ ] **`TASK-007`** Supabase JWT verification + server-side DB role & `(ward_id, department_id)` scope RBAC middleware (including unrouted queue access for `dept_head`/`super_admin`) + full matrix tests.
 - [ ] **`TASK-008`** User profile, 18+/DPDP consent capture, and account deletion/anonymisation (`API-002`–`004`, `FR-025`).
 - [ ] **`TASK-009`** Signed upload intent generation with strict role/purpose/issueId guards (`API-005`, `DB-016`).

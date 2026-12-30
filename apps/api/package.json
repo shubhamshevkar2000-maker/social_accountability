@@ -4,11 +4,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "eslint src",
+    "lint": "eslint src test",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@civicpulse/shared": "workspace:*"
+    "@civicpulse/shared": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.10",
+    "postgres": "4.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "vitest": "5.1.2"
   }
 }

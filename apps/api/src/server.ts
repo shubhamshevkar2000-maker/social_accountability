@@ -1,0 +1,82 @@
+import { randomUUID } from 'node:crypto';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { type DatabaseClient } from './db/index.js';
+import { registerErrorHandler } from './plugins/errorHandler.js';
+import { registerHealthRoutes } from './routes/health.js';
+
+const REQUEST_ID_HEADER = 'x-request-id';
+const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
+
+export const LOGGER_REDACT_PATHS = [
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'res.headers["set-cookie"]',
+  '*.authorization',
+  '*.cookie',
+  '*.token',
+  '*.password',
+  '*.secret',
+  '*.apiKey',
+  '*.email',
+  '*.phone',
+] as const;
+
+export interface BuildServerOptions {
+  db?: DatabaseClient;
+  checkDb?: () => Promise<boolean>;
+  logLevel?: string;
+  logger?: boolean;
+}
+
+function resolveRequestId(raw: string | string[] | undefined): string {
+  const candidate = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof candidate === 'string' && SAFE_REQUEST_ID_RE.test(candidate)) {
+    return candidate;
+  }
+  return randomUUID();
+}
+
+/** Builds and configures the Fastify API server instance. */
+export async function buildServer(options: BuildServerOptions = {}): Promise<FastifyInstance> {
+  const db = options.db;
+  const checkDb =
+    options.checkDb ??
+    (db ? () => db.ping() : async () => false);
+
+  const app = Fastify({
+    requestIdHeader: REQUEST_ID_HEADER,
+    genReqId: (req) => resolveRequestId(req.headers[REQUEST_ID_HEADER]),
+    logger:
+      options.logger === false
+        ? false
+        : {
+            level: options.logLevel ?? 'info',
+            redact: {
+              paths: [...LOGGER_REDACT_PATHS],
+              censor: '[REDACTED]',
+            },
+          },
+  });
+
+  app.addHook('onSend', async (request, reply, payload) => {
+    reply.header(REQUEST_ID_HEADER, request.id);
+    return payload;
+  });
+
+  if (db) {
+    app.addHook('onClose', async () => {
+      await db.close();
+    });
+  }
+
+  registerErrorHandler(app);
+
+  await app.register(
+    async (v1) => {
+      registerHealthRoutes(v1, { checkDb });
+    },
+    { prefix: '/api/v1' },
+  );
+
+  return app;
+}
