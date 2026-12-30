@@ -1,0 +1,20 @@
+"""Smoke tests ensuring the ai-worker package modules import cleanly."""
+
+import importlib
+
+import pytest
+
+APP_MODULES = [
+    "app",
+    "app.main",
+    "app.outbox",
+    "app.schemas",
+    "app.stages",
+    "app.worker",
+]
+
+
+@pytest.mark.parametrize("module_name", APP_MODULES)
+def test_app_module_imports(module_name: str) -> None:
+    module = importlib.import_module(module_name)
+    assert module.__name__ == module_name

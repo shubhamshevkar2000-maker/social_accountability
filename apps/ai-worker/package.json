@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "lint": "uv run ruff check app tests",
-    "typecheck": "uv run mypy app"
+    "typecheck": "uv run mypy app",
+    "test": "uv run pytest"
   }
 }

@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, Typecheck & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Setup uv (Python 3.12)
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: 'apps/ai-worker/uv.lock'
+
+      - name: Install JS/TS dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Python dependencies (frozen lockfile)
+        working-directory: apps/ai-worker
+        run: uv sync --frozen
+
+      - name: Lint (ESLint + Ruff)
+        run: pnpm lint
+
+      - name: Typecheck (TypeScript + Mypy)
+        run: pnpm typecheck
+
+      - name: Test (Vitest + Pytest)
+        run: pnpm test
