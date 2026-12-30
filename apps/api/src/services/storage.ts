@@ -33,6 +33,7 @@ export interface StorageClient {
     objectPath: string,
     expiresInSeconds?: number,
   ): Promise<string>;
+  getPublicUrl(bucket: string, objectPath: string): string;
   verifyUploadedObject(
     objectPath: string,
     expectedSizeBytes: number,
@@ -170,6 +171,11 @@ export function createSupabaseStorageClient(options: SupabaseStorageOptions): St
       }
 
       return normalizeSignedStorageUrl(baseUrl, parsed.data.signedURL);
+    },
+
+    getPublicUrl(bucket: string, objectPath: string): string {
+      const encodedPath = encodeObjectPath(objectPath);
+      return `${baseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`;
     },
 
     async verifyUploadedObject(

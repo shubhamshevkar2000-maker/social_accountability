@@ -292,6 +292,9 @@ describe('POST /api/v1/issues integration (live Postgres / local Supabase, Redis
       async createSignedReadUrl(bucket: string, objectPath: string) {
         return `${DEFAULT_LOCAL_SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}?token=read_tok`;
       },
+      getPublicUrl(bucket: string, objectPath: string) {
+        return `${DEFAULT_LOCAL_SUPABASE_URL}/storage/v1/object/public/${bucket}/${objectPath}`;
+      },
       async verifyUploadedObject(objectPath: string) {
         if (missingObjects.has(objectPath)) {
           throw AppError.unprocessable('Uploaded object not found', 'UPLOAD_MISSING');

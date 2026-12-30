@@ -250,6 +250,9 @@ describe('POST /api/v1/uploads/sign role & purpose matrix (mocked storage, CI-sa
       async createSignedReadUrl(bucket: string, objectPath: string) {
         return `${DEFAULT_LOCAL_SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}?token=read_tok`;
       },
+      getPublicUrl(bucket: string, objectPath: string) {
+        return `${DEFAULT_LOCAL_SUPABASE_URL}/storage/v1/object/public/${bucket}/${objectPath}`;
+      },
       async verifyUploadedObject() {
         return { sizeBytes: 1000, contentType: 'image/jpeg' };
       },
@@ -482,6 +485,9 @@ describe('upload_intents & claimUploadIntent integration (live Postgres / local 
           },
           async createSignedReadUrl(bucket: string, objectPath: string) {
             return `${DEFAULT_LOCAL_SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}?token=read_tok`;
+          },
+          getPublicUrl(bucket: string, objectPath: string) {
+            return `${DEFAULT_LOCAL_SUPABASE_URL}/storage/v1/object/public/${bucket}/${objectPath}`;
           },
           async verifyUploadedObject() {
             return { sizeBytes: 128, contentType: 'image/jpeg' };
