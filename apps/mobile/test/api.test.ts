@@ -85,4 +85,73 @@ describe('mobile API client', () => {
       requestId: 'req-abc',
     });
   });
+
+  it('uses an explicit access token directly without calling getAccessToken', async () => {
+    const getAccessToken = jest.fn(() => 'store-token');
+    const fetchMock = jest
+      .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(VALID_ME), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+
+    const client = createApiClient({
+      baseUrl: 'http://localhost:3001/api/v1',
+      getAccessToken,
+      fetchImpl: fetchMock,
+    });
+
+    await client.getMe('explicit-jwt-token');
+    expect(getAccessToken).not.toHaveBeenCalled();
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get('Authorization')).toBe('Bearer explicit-jwt-token');
+  });
+
+  it('aborts hanging requests after timeoutMs and surfaces the target URL', async () => {
+    const fetchMock = jest.fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            const abortErr = new Error('The operation was aborted.');
+            abortErr.name = 'AbortError';
+            reject(abortErr);
+          });
+        }),
+    );
+
+    const client = createApiClient({
+      baseUrl: 'http://10.0.0.5:3001',
+      getAccessToken: () => 'jwt-access-token',
+      fetchImpl: fetchMock,
+      timeoutMs: 30,
+    });
+
+    await expect(client.getMe()).rejects.toMatchObject({
+      name: ApiClientError.name,
+      status: 0,
+      code: 'TIMEOUT',
+      message: expect.stringContaining('http://10.0.0.5:3001/api/v1/me'),
+    });
+  });
+
+  it('wraps network errors with NETWORK_ERROR and the target URL', async () => {
+    const fetchMock = jest
+      .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
+      .mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    const client = createApiClient({
+      baseUrl: 'http://10.0.0.5:3001/api/v1',
+      getAccessToken: () => 'jwt-access-token',
+      fetchImpl: fetchMock,
+    });
+
+    await expect(client.getMe()).rejects.toMatchObject({
+      name: ApiClientError.name,
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: expect.stringContaining('http://10.0.0.5:3001/api/v1/me'),
+    });
+  });
 });

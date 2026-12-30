@@ -36,9 +36,11 @@ export default function AuthScreen() {
   const acceptConsent = useAuthStore((s) => s.acceptConsent);
 
   const completePostSignIn = async () => {
-    const profile = useAuthStore.getState().profile;
+    const { profile, error: storeError } = useAuthStore.getState();
     if (!profile) {
-      setLocalError('Signed in, but could not load your profile. Please retry.');
+      setLocalError(
+        storeError ?? 'Signed in, but could not load your profile. Please retry.',
+      );
       return;
     }
 

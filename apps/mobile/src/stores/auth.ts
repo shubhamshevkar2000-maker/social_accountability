@@ -29,6 +29,8 @@ export const mobileApi = createApiClient({
   getAccessToken: () => useAuthStore.getState().session?.access_token ?? null,
 });
 
+const inFlightProfileLoads = new Map<string, Promise<MeRes | null>>();
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   session: null,
   profile: null,
@@ -49,13 +51,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ session, hasSeenOnboarding });
 
       if (session) {
-        try {
-          const profile = await mobileApi.getMe();
-          set({ profile });
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Unable to load profile';
-          set({ profile: null, error: message });
-        }
+        await get().refreshProfile();
       } else {
         set({ profile: null });
       }
@@ -75,29 +71,48 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setSession: async (session) => {
     set({ session, error: null });
     if (!session) {
-      set({ profile: null });
+      set({ profile: null, isLoading: false });
       return;
     }
     await get().refreshProfile();
   },
 
   refreshProfile: async () => {
-    if (!get().session) {
+    const accessToken = get().session?.access_token;
+    if (!accessToken) {
       set({ profile: null });
       return null;
     }
-    set({ isLoading: true, error: null });
-    try {
-      const profile = await mobileApi.getMe();
-      set({ profile });
-      return profile;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to load profile';
-      set({ error: message });
-      return null;
-    } finally {
-      set({ isLoading: false });
+
+    const existing = inFlightProfileLoads.get(accessToken);
+    if (existing) {
+      return existing;
     }
+
+    const loadPromise = (async (): Promise<MeRes | null> => {
+      set({ isLoading: true, error: null });
+      try {
+        const profile = await mobileApi.getMe(accessToken);
+        if (get().session?.access_token === accessToken) {
+          set({ profile });
+        }
+        return profile;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unable to load profile';
+        if (get().session?.access_token === accessToken) {
+          set({ profile: null, error: message });
+        }
+        return null;
+      } finally {
+        inFlightProfileLoads.delete(accessToken);
+        if (get().session?.access_token === accessToken) {
+          set({ isLoading: false });
+        }
+      }
+    })();
+
+    inFlightProfileLoads.set(accessToken, loadPromise);
+    return loadPromise;
   },
 
   acceptConsent: async (version = CONSENT_VERSION) => {
@@ -105,9 +120,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   updateProfile: async (patch) => {
+    const accessToken = get().session?.access_token ?? null;
     set({ isLoading: true, error: null });
     try {
-      const profile = await mobileApi.patchMe(patch);
+      const profile = await mobileApi.patchMe(patch, accessToken);
       set({ profile });
       return profile;
     } catch (err) {

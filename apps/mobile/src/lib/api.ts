@@ -24,28 +24,34 @@ export class ApiClientError extends Error {
   }
 }
 
+export const DEFAULT_API_TIMEOUT_MS = 10_000;
+
 export interface ApiClientOptions {
   baseUrl?: string;
   getAccessToken: () => Promise<string | null> | string | null;
   fetchImpl?: typeof fetch;
+  timeoutMs?: number;
 }
 
 export interface CivicPulseApiClient {
-  getMe(): Promise<MeRes>;
-  patchMe(payload: PatchMeReq): Promise<MeRes>;
+  getMe(accessToken?: string | null): Promise<MeRes>;
+  patchMe(payload: PatchMeReq, accessToken?: string | null): Promise<MeRes>;
 }
 
 /** Creates a typed HTTP client talking exclusively to `${EXPO_PUBLIC_API_URL}/api/v1`. */
 export function createApiClient(options: ApiClientOptions): CivicPulseApiClient {
   const fetchFn = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_API_TIMEOUT_MS;
 
   async function request<T>(
     path: string,
     init: RequestInit,
     parse: (json: unknown) => T,
+    explicitToken?: string | null,
   ): Promise<T> {
     const baseUrl = normalizeApiBaseUrl(options.baseUrl ?? getPublicConfig().apiUrl);
-    const token = await options.getAccessToken();
+    const url = `${baseUrl}${path}`;
+    const token = explicitToken !== undefined ? explicitToken : await options.getAccessToken();
     const headers = new Headers(init.headers);
 
     if (init.body !== undefined && !headers.has('Content-Type')) {
@@ -55,13 +61,43 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
       headers.set('Authorization', `Bearer ${token}`);
     }
 
-    const response = await fetchFn(`${baseUrl}${path}`, {
-      ...init,
-      headers,
-    });
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+
+    let response: Response;
+    let text: string;
+    try {
+      response = await fetchFn(url, {
+        ...init,
+        headers,
+        signal: controller.signal,
+      });
+      text = await response.text();
+    } catch (err) {
+      if (timedOut || (err instanceof Error && err.name === 'AbortError')) {
+        throw new ApiClientError(
+          0,
+          'TIMEOUT',
+          `Request to ${url} timed out after ${timeoutMs}ms. Check that the API server is running and reachable from this device.`,
+          null,
+        );
+      }
+      const reason = err instanceof Error ? err.message : String(err);
+      throw new ApiClientError(
+        0,
+        'NETWORK_ERROR',
+        `Could not reach ${url}: ${reason}`,
+        null,
+      );
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     let body: unknown = null;
-    const text = await response.text();
     if (text) {
       try {
         body = JSON.parse(text);
@@ -93,11 +129,11 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
   }
 
   return {
-    getMe(): Promise<MeRes> {
-      return request('/me', { method: 'GET' }, (json) => MeRes.parse(json));
+    getMe(accessToken?: string | null): Promise<MeRes> {
+      return request('/me', { method: 'GET' }, (json) => MeRes.parse(json), accessToken);
     },
 
-    patchMe(payload: PatchMeReq): Promise<MeRes> {
+    patchMe(payload: PatchMeReq, accessToken?: string | null): Promise<MeRes> {
       const validated = PatchMeReq.parse(payload);
       return request(
         '/me',
@@ -106,6 +142,7 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
           body: JSON.stringify(validated),
         },
         (json) => MeRes.parse(json),
+        accessToken,
       );
     },
   };

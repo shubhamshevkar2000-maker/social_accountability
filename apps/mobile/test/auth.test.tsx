@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import AuthScreen from '../app/auth';
+import { ApiClientError } from '../src/lib/api';
 import * as supabaseMod from '../src/lib/supabase';
 import { mobileApi, useAuthStore } from '../src/stores/auth';
 
@@ -96,11 +97,78 @@ describe('Email OTP sign-in & consent persistence', () => {
     await fireEvent.press(screen.getByTestId('auth-save-consent-button'));
 
     await waitFor(() => {
-      expect(patchMeSpy).toHaveBeenCalledWith({ consentVersion: 'v1.0' });
+      expect(patchMeSpy).toHaveBeenCalledWith({ consentVersion: 'v1.0' }, MOCK_SESSION.access_token);
       expect(router.replace).toHaveBeenCalledWith('/(tabs)');
     });
     expect(useAuthStore.getState().profile?.consentAcceptedAt).toBe(
       PROFILE_WITH_CONSENT.consentAcceptedAt,
     );
+  });
+
+  it('recovers cleanly on API timeout and never deadlocks when onAuthStateChange fires during verifyOtp', async () => {
+    const getSessionSpy = jest.fn(async () => {
+      throw new Error('getSession must not be called during verifyOtp flow');
+    });
+    let authListener: ((event: string, session: Session | null) => void) | null = null;
+
+    jest.spyOn(supabaseMod, 'getSupabaseClient').mockReturnValue({
+      auth: {
+        signInWithOtp,
+        verifyOtp,
+        signInWithOAuth: jest.fn(),
+        exchangeCodeForSession: jest.fn(),
+        signOut: jest.fn(async () => ({ error: null })),
+        getSession: getSessionSpy,
+        onAuthStateChange: jest.fn((cb: (event: string, session: Session | null) => void) => {
+          authListener = cb;
+          return { data: { subscription: { unsubscribe: jest.fn() } } };
+        }),
+      },
+    } as unknown as ReturnType<typeof supabaseMod.getSupabaseClient>);
+
+    signInWithOtp.mockResolvedValueOnce({ error: null });
+    verifyOtp.mockImplementationOnce(async () => {
+      // Simulate supabase-js emitting SIGNED_IN synchronously before verifyOtp returns.
+      if (authListener) {
+        authListener('SIGNED_IN', MOCK_SESSION);
+      }
+      return { data: { session: MOCK_SESSION }, error: null };
+    });
+
+    const getMeSpy = jest
+      .spyOn(mobileApi, 'getMe')
+      .mockRejectedValueOnce(
+        new ApiClientError(
+          0,
+          'TIMEOUT',
+          'Request to http://10.168.118.199:3001/api/v1/me timed out after 10000ms.',
+          null,
+        ),
+      );
+
+    await render(<AuthScreen />);
+
+    await fireEvent.changeText(screen.getByTestId('auth-email-input'), 'citizen@example.com');
+    await fireEvent.press(screen.getByTestId('auth-send-otp-button'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-otp-input')).toBeTruthy();
+    });
+
+    await fireEvent.changeText(screen.getByTestId('auth-otp-input'), '123456');
+    await fireEvent.press(screen.getByTestId('auth-verify-otp-button'));
+
+    await waitFor(() => {
+      expect(getMeSpy).toHaveBeenCalledWith(MOCK_SESSION.access_token);
+      expect(
+        screen.getByText(
+          'Request to http://10.168.118.199:3001/api/v1/me timed out after 10000ms.',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByTestId('auth-verify-otp-button').props.accessibilityState?.disabled).toBe(
+        false,
+      );
+    });
+    expect(getSessionSpy).not.toHaveBeenCalled();
   });
 });

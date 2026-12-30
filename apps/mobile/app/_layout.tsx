@@ -15,13 +15,23 @@ export default function RootLayout() {
   useEffect(() => {
     void hydrate();
 
+    const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
     const {
       data: { subscription },
     } = getSupabaseClient().auth.onAuthStateChange((_event, nextSession) => {
-      void setSession(nextSession);
+      // Defer out of supabase-js's auth lock callback so async profile fetches cannot deadlock.
+      const timer = setTimeout(() => {
+        pendingTimers.delete(timer);
+        void setSession(nextSession);
+      }, 0);
+      pendingTimers.add(timer);
     });
 
     return () => {
+      for (const timer of pendingTimers) {
+        clearTimeout(timer);
+      }
+      pendingTimers.clear();
       subscription.unsubscribe();
     };
   }, [hydrate, setSession]);
