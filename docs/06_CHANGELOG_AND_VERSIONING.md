@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-06
-version: 1.0.3-draft
+version: 1.0.4-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2026-12-30
@@ -32,6 +32,10 @@ related_docs: [DOC-00, DOC-05]
 Prompt for the agent: "Apply IDEA-xxx for vX.Y following docs/06 §3. Change docs only, then show me the diff."
 
 ## 4. Changelog
+### v1.0.4-draft (2026-12-30)
+**TASK-008 `/me` schema sync** (`docs/03` and `docs/06` bumped to `1.0.4-draft`):
+- **Profile schemas (`packages/shared`, `docs/03` §4):** Added `StaffScopeRes`, `MeRes` (including `locale`), and `PatchMeReq` (non-empty update; `consent_accepted_at` always set server-side) for `API-002` and `API-003`.
+
 ### v1.0.3-draft (2026-12-30)
 **TASK-004 seed and storage bucket sync** (`docs/03`, `docs/05`, `docs/06` bumped to `1.0.3-draft`; `ROADMAP.md` synced):
 - **Canonical storage buckets (`docs/03` §1):** Recorded `issue-media-private` (`public = false`, raw `object_path` and `blur_path`) and `issue-media-public` (`public = true`, stripped `public_path`), both capped at 2 MiB (`2097152` bytes) and `image/jpeg` only.

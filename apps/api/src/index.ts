@@ -8,6 +8,7 @@ async function main(): Promise<void> {
   const app = await buildServer({
     db,
     supabaseUrl: config.SUPABASE_URL,
+    supabaseServiceRoleKey: config.SUPABASE_SERVICE_ROLE_KEY,
     logLevel: config.LOG_LEVEL,
   });
 

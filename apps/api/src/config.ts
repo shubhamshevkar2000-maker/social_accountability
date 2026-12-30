@@ -9,6 +9,7 @@ const EnvSchema = z.object({
     .default('info'),
   DATABASE_URL: z.string().min(1),
   SUPABASE_URL: z.url(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;

@@ -8,13 +8,15 @@ import { buildServer } from '../src/server.js';
 
 const DEFAULT_LOCAL_DB_URL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const DEFAULT_LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321';
+const TEST_SERVICE_ROLE_KEY = 'test-service-role-key-not-a-real-secret';
 const TEST_DB_URL = process.env.DATABASE_URL ?? DEFAULT_LOCAL_DB_URL;
 
 describe('API config', () => {
-  it('validates defaults and rejects missing DATABASE_URL or SUPABASE_URL', () => {
+  it('validates defaults and rejects missing required env vars', () => {
     const config = loadConfig({
       DATABASE_URL: TEST_DB_URL,
       SUPABASE_URL: DEFAULT_LOCAL_SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY: TEST_SERVICE_ROLE_KEY,
     });
     expect(config.PORT).toBe(3001);
     expect(config.HOST).toBe('0.0.0.0');
@@ -23,7 +25,17 @@ describe('API config', () => {
     expect(() => loadConfig({})).toThrow();
     expect(() => loadConfig({ DATABASE_URL: TEST_DB_URL })).toThrow();
     expect(() =>
-      loadConfig({ DATABASE_URL: TEST_DB_URL, SUPABASE_URL: 'not-a-url' }),
+      loadConfig({
+        DATABASE_URL: TEST_DB_URL,
+        SUPABASE_URL: DEFAULT_LOCAL_SUPABASE_URL,
+      }),
+    ).toThrow();
+    expect(() =>
+      loadConfig({
+        DATABASE_URL: TEST_DB_URL,
+        SUPABASE_URL: 'not-a-url',
+        SUPABASE_SERVICE_ROLE_KEY: TEST_SERVICE_ROLE_KEY,
+      }),
     ).toThrow();
   });
 });

@@ -5,6 +5,11 @@ import { registerAuth, type AuthPluginOptions } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/errorHandler.js';
 import { createRbacGuards, type RbacGuards } from './plugins/rbac.js';
 import { registerHealthRoutes } from './routes/health.js';
+import { createMeService, registerMeRoutes, type MeService } from './routes/me.js';
+import {
+  createSupabaseAdminClient,
+  type SupabaseAdminClient,
+} from './services/supabaseAdmin.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
@@ -12,12 +17,16 @@ const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
 export const LOGGER_REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
+  'req.headers.apikey',
   'res.headers["set-cookie"]',
   '*.authorization',
   '*.cookie',
+  '*.apikey',
   '*.token',
   '*.password',
   '*.secret',
+  '*.serviceRoleKey',
+  '*.service_role_key',
   '*.apiKey',
   '*.email',
   '*.phone',
@@ -26,6 +35,9 @@ export const LOGGER_REDACT_PATHS = [
 export interface BuildServerOptions {
   db?: DatabaseClient;
   supabaseUrl?: string;
+  supabaseServiceRoleKey?: string;
+  supabaseAdmin?: SupabaseAdminClient;
+  meService?: MeService;
   auth?: Omit<AuthPluginOptions, 'db' | 'supabaseUrl'>;
   checkDb?: () => Promise<boolean>;
   logLevel?: string;
@@ -85,9 +97,25 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   });
   const guards = createRbacGuards(auth);
 
+  const supabaseAdmin =
+    options.supabaseAdmin ??
+    (options.supabaseUrl && options.supabaseServiceRoleKey
+      ? createSupabaseAdminClient({
+          supabaseUrl: options.supabaseUrl,
+          serviceRoleKey: options.supabaseServiceRoleKey,
+        })
+      : undefined);
+
+  const meService =
+    options.meService ??
+    (db && supabaseAdmin ? createMeService(db, supabaseAdmin) : undefined);
+
   await app.register(
     async (v1) => {
       registerHealthRoutes(v1, { checkDb });
+      if (meService) {
+        registerMeRoutes(v1, { guards, service: meService });
+      }
       if (options.registerTestRoutes) {
         await options.registerTestRoutes(v1, guards);
       }

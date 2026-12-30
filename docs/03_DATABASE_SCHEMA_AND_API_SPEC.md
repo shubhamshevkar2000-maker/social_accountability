@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-03
-version: 1.0.3-draft
+version: 1.0.4-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2026-12-30
@@ -405,8 +405,8 @@ Guards: P public, U signed in, S staff in scope (plus `dept_head` within ward sc
 | ID | Tag | Method and path | Guard | Request → Response |
 |---|---|---|---|---|
 | API-001 | v1.0-MVP | GET /health | P | → `{ok, db}` |
-| API-002 | v1.0-MVP | GET /me | U | → `{id, displayName, role, isModerator, consentAcceptedAt, consentVersion, scopes[]}` |
-| API-003 | v1.0-MVP | PATCH /me | U | `{displayName?, locale?, consentVersion?}` (sets `consent_accepted_at=now()` server-side) → me |
+| API-002 | v1.0-MVP | GET /me | U | → MeRes `{id, displayName, role, isModerator, locale, consentAcceptedAt, consentVersion, scopes[]}` |
+| API-003 | v1.0-MVP | PATCH /me | U | PatchMeReq `{displayName?, locale?, consentVersion?}` (sets `consent_accepted_at=now()` server-side) → MeRes |
 | API-004 | v1.0-MVP | DELETE /me | U | → 204 |
 | API-005 | v1.0-MVP | POST /uploads/sign | U | SignUploadReq (`citizen`: `original` or `evidence` with `issueId`, never `after`; staff: `after` only with in-scope `issueId`, or assigned `issueId` for `field_staff`) → SignUploadRes |
 | API-006 | v1.0-MVP | POST /issues | U citizen | header `Idempotency-Key: uuid`; CreateIssueReq → 201 IssueDetail (200 on replay; synchronously resolves `ward_id` via `ST_Covers`; requires `consent_accepted_at`) |

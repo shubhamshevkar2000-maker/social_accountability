@@ -16,9 +16,11 @@ import {
   IssueDetail,
   IssueStatus,
   MAX_UPLOAD_SIZE_BYTES,
+  MeRes,
   MediaPlaceholder,
   ModerationAction,
   NearbyQuery,
+  PatchMeReq,
   ReactionBody,
   ReactionType,
   ResolutionReq,
@@ -462,5 +464,45 @@ describe('admin schemas (API-034)', () => {
     expect(
       UpdateStaffReq.safeParse({ assignments: [{ wardId: null, departmentId: null }] }).success,
     ).toBe(false);
+  });
+});
+
+describe('me schemas (API-002, API-003)', () => {
+  it('validates MeRes with scopes and nullable consent fields', () => {
+    const parsed = MeRes.parse({
+      id: UUID_1,
+      displayName: 'Resident',
+      role: 'ward_officer',
+      isModerator: false,
+      locale: 'en',
+      consentAcceptedAt: ISO_TS,
+      consentVersion: 'v1',
+      scopes: [{ wardId: UUID_2, departmentId: null }],
+    });
+    expect(parsed.locale).toBe('en');
+    expect(parsed.scopes).toHaveLength(1);
+    expect(
+      MeRes.safeParse({
+        id: UUID_1,
+        displayName: null,
+        role: 'citizen',
+        isModerator: false,
+        locale: 'en',
+        consentAcceptedAt: null,
+        consentVersion: null,
+        scopes: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('validates PatchMeReq and rejects empty or oversized fields', () => {
+    expect(PatchMeReq.parse({ displayName: '  Asha  ' }).displayName).toBe('Asha');
+    expect(PatchMeReq.parse({ locale: 'en', consentVersion: 'v1' }).consentVersion).toBe('v1');
+    expect(PatchMeReq.safeParse({}).success).toBe(false);
+    expect(PatchMeReq.safeParse({ displayName: '' }).success).toBe(false);
+    expect(PatchMeReq.safeParse({ displayName: '   ' }).success).toBe(false);
+    expect(PatchMeReq.safeParse({ displayName: 'a'.repeat(41) }).success).toBe(false);
+    expect(PatchMeReq.safeParse({ locale: 'x' }).success).toBe(false);
+    expect(PatchMeReq.safeParse({ consentVersion: '' }).success).toBe(false);
   });
 });
