@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-03
-version: 1.0.2-draft
+version: 1.0.3-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2026-12-30
@@ -320,10 +320,11 @@ create trigger issues_broadcast after insert or update on issues
   for each row execute function broadcast_issue();
 ```
 
-**Media path contract:**
-- `object_path`: original upload in the **private** bucket; never exposed to public clients. Served only to the reporter, moderators, and in-scope staff via short-lived signed URL (5 min TTL).
-- `blur_path`: low-res (<= 160 px wide, Gaussian blur, EXIF-stripped) JPEG generated server-side during Stage 1 in the **private** bucket; served via short-lived signed URL (5 min TTL) with `blurred: true`. While `blur_path` is null (e.g., before Stage 1 completes or if worker is down), non-reporter/non-moderator API responses return `thumbnailUrl: null` / `media[].url: null` with `placeholder: "pending"` (or `"pii"` / `"hidden"`).
-- `public_path`: EXIF-stripped JPEG in the **public** bucket, published only when `contains_pii = false` and `verification_status` is in (`ai_verified`, `needs_community_verification`, `community_verified`, `moderator_verified`). `needs_community_verification` with `contains_pii = false` serves `public_path` unblurred so citizens can visually verify it. `contains_pii = true` stays blurred publicly until a moderator approves a redacted `public_path`.
+**Media path contract (buckets: `issue-media-private`, `issue-media-public` — both 2 MiB max, `image/jpeg` only):**
+- `object_path`: original upload in the **private** bucket (`issue-media-private`, `public = false`); never exposed to public clients. Served only to the reporter, moderators, and in-scope staff via short-lived signed URL (5 min TTL).
+- `blur_path`: low-res (<= 160 px wide, Gaussian blur, EXIF-stripped) JPEG generated server-side during Stage 1 in the **private** bucket (`issue-media-private`); served via short-lived signed URL (5 min TTL) with `blurred: true`. While `blur_path` is null (e.g., before Stage 1 completes or if worker is down), non-reporter/non-moderator API responses return `thumbnailUrl: null` / `media[].url: null` with `placeholder: "pending"` (or `"pii"` / `"hidden"`).
+- `public_path`: EXIF-stripped JPEG in the **public** bucket (`issue-media-public`, `public = true`), published only when `contains_pii = false` and `verification_status` is in (`ai_verified`, `needs_community_verification`, `community_verified`, `moderator_verified`). `needs_community_verification` with `contains_pii = false` serves `public_path` unblurred so citizens can visually verify it. `contains_pii = true` stays blurred publicly until a moderator approves a redacted `public_path`.
+- `storage.objects` stays private by default for client access (no public upload policies): uploads use API-issued signed URLs (`API-005`), and public reads are permitted only via `issue-media-public`.
 
 `seed.sql`: one ward `VASHI-PILOT`, `is_placeholder=true`, an approximate development rectangle (NOT an official boundary):
 `ST_Multi(ST_MakeEnvelope(72.985, 19.060, 73.015, 19.095, 4326))::geography`. Departments (pilot labels, verify against NMMC): `ROADS`, `SWM`, `ELECTRICAL`, `WATER_DRAIN`, `GARDEN`, `ENCROACHMENT`, `GENERAL`. Rules: pothole→ROADS, garbage→SWM, streetlight/exposed_wire→ELECTRICAL, water_leak/drainage/open_manhole→WATER_DRAIN, fallen_tree→GARDEN, encroachment→ENCROACHMENT, other→GENERAL.

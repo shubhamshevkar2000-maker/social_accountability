@@ -135,15 +135,19 @@
     // The maximum file size allowed (e.g. "5MB", "500KB").
     "file_size_limit": "50MiB",
 
-    // Uncomment to configure local storage buckets
-    // "buckets": {
-    //   "images": {
-    //     "public": false,
-    //     "file_size_limit": "50MiB",
-    //     "allowed_mime_types": ["image/png", "image/jpeg"],
-    //     "objects_path": "./images"
-    //   }
-    // },
+    // Local storage buckets (docs/03 §1 media path contract; max 2 MiB JPEG)
+    "buckets": {
+      "issue-media-private": {
+        "public": false,
+        "file_size_limit": "2MiB",
+        "allowed_mime_types": ["image/jpeg"]
+      },
+      "issue-media-public": {
+        "public": true,
+        "file_size_limit": "2MiB",
+        "allowed_mime_types": ["image/jpeg"]
+      }
+    },
 
     // Allow connections via S3 compatible clients
     "s3_protocol": {
