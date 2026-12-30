@@ -13,7 +13,7 @@ Do tasks in order. Check the box only when the Done test passes. Stop at each ga
 ## Milestone 0: Monorepo and database [v1.0-MVP]
 - [x] **TASK-001** Scaffold Turborepo + pnpm. Files: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `apps/*`, `packages/shared`, `.env.example`, `.gitignore`. Refs: FR-001. Done: `pnpm install && pnpm lint && pnpm typecheck` pass.
 - [x] **TASK-002** Shared enums and Zod. Files: `packages/shared/src/**`. Refs: API-005–012, API-032–034 (incl. `UserRole`, `ReactionType`, `EvidenceKind`, `AppealReq`, `UpdateStaffReq`, `ResolutionReq.locationSource`). Done: unit tests for valid and invalid payloads.
-- [ ] **TASK-003** Migrations. Files: `supabase/migrations/0001_init.sql`, `0002_triggers.sql`. Refs: DB-001–017 (incl. `wards_boundary_gix`, `set_updated_at()`, guarded `broadcast_issue()`, consent/appeal/`blur_path`/`upload_intents` columns & partial index). Done: `supabase db reset` succeeds; RLS on every table.
+- [x] **TASK-003** Migrations. Files: `supabase/migrations/0001_init.sql`, `0002_triggers.sql`. Refs: DB-001–017 (incl. `wards_boundary_gix`, `set_updated_at()`, guarded `broadcast_issue()`, consent/appeal/`blur_path`/`upload_intents` columns & partial index). Done: `supabase db reset` succeeds; RLS on every table.
 - [ ] **TASK-004** Seed and private/public storage buckets. Files: `supabase/seed.sql`, `supabase/config.toml`. Refs: DB-002–004. Done: a pilot point resolves to VASHI-PILOT and every category has a rule.
 - [ ] **TASK-005** CI. Files: `.github/workflows/ci.yml`. Refs: FR-015. Done: lint, typecheck, TS tests and pytest run on push.
 **Gate 0:** clean clone builds.
