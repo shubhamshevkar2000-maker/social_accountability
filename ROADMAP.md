@@ -69,7 +69,7 @@ flowchart LR
 
 ### Milestone 1: Core API & Auth (Weeks 1–2)
 - [x] **`TASK-006`** Fastify server skeleton, structured error format, request IDs, and `GET /health` (`API-001`).
-- [ ] **`TASK-007`** Supabase JWT verification + server-side DB role & `(ward_id, department_id)` scope RBAC middleware (including unrouted queue access for `dept_head`/`super_admin`) + full matrix tests.
+- [x] **`TASK-007`** Supabase JWT verification + server-side DB role & `(ward_id, department_id)` scope RBAC middleware (including unrouted queue access for `dept_head`/`super_admin`) + full matrix tests.
 - [ ] **`TASK-008`** User profile, 18+/DPDP consent capture, and account deletion/anonymisation (`API-002`–`004`, `FR-025`).
 - [ ] **`TASK-009`** Signed upload intent generation with strict role/purpose/issueId guards (`API-005`, `DB-016`).
 - [ ] **`TASK-010`** Issue creation fast path (`API-006`): `Idempotency-Key` + `request_hash`, synchronous `ST_Covers` `ward_id` lookup, single-transaction insert (`issues` + `issue_evidence` + `issue_status_logs` + `job_outbox`). Verified with Redis offline.

@@ -7,6 +7,7 @@ async function main(): Promise<void> {
   const db = createDb(config.DATABASE_URL);
   const app = await buildServer({
     db,
+    supabaseUrl: config.SUPABASE_URL,
     logLevel: config.LOG_LEVEL,
   });
 

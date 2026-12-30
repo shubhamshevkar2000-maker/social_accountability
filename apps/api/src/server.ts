@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { type DatabaseClient } from './db/index.js';
+import { registerAuth, type AuthPluginOptions } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/errorHandler.js';
+import { createRbacGuards, type RbacGuards } from './plugins/rbac.js';
 import { registerHealthRoutes } from './routes/health.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -23,9 +25,13 @@ export const LOGGER_REDACT_PATHS = [
 
 export interface BuildServerOptions {
   db?: DatabaseClient;
+  supabaseUrl?: string;
+  auth?: Omit<AuthPluginOptions, 'db' | 'supabaseUrl'>;
   checkDb?: () => Promise<boolean>;
   logLevel?: string;
   logger?: boolean;
+  /** Optional hook allowing tests to register isolated test routes with guards. */
+  registerTestRoutes?: (v1: FastifyInstance, guards: RbacGuards) => Promise<void> | void;
 }
 
 function resolveRequestId(raw: string | string[] | undefined): string {
@@ -71,9 +77,20 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
 
   registerErrorHandler(app);
 
+  const auth = registerAuth(app, {
+    supabaseUrl: options.supabaseUrl,
+    db,
+    verifyToken: options.auth?.verifyToken,
+    loadUser: options.auth?.loadUser,
+  });
+  const guards = createRbacGuards(auth);
+
   await app.register(
     async (v1) => {
       registerHealthRoutes(v1, { checkDb });
+      if (options.registerTestRoutes) {
+        await options.registerTestRoutes(v1, guards);
+      }
     },
     { prefix: '/api/v1' },
   );

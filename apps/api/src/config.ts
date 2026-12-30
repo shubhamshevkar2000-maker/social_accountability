@@ -8,6 +8,7 @@ const EnvSchema = z.object({
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
   DATABASE_URL: z.string().min(1),
+  SUPABASE_URL: z.url(),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;

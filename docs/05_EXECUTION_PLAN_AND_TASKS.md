@@ -20,7 +20,7 @@ Do tasks in order. Check the box only when the Done test passes. Stop at each ga
 
 ## Milestone 1: Core API and auth [v1.0-MVP]
 - [x] **TASK-006** Fastify skeleton, errors, request ids, health. Files: `apps/api/src/{server,plugins,routes/health}.ts`. Refs: API-001. Done: health reports DB.
-- [ ] **TASK-007** JWT, role and scope middleware. Files: `apps/api/src/plugins/{auth,rbac}.ts`. Refs: FR-001, FR-019, DB-005. Done: matrix tests for anon, wrong role, wrong scope.
+- [x] **TASK-007** JWT, role and scope middleware. Files: `apps/api/src/plugins/{auth,rbac}.ts`. Refs: FR-001, FR-019, DB-005. Done: matrix tests for anon, wrong role, wrong scope.
 - [ ] **TASK-008** Profile and deletion. Files: `routes/me.ts`. Refs: API-002–004, FR-025. Done: deletion anonymises reports and removes tokens.
 - [ ] **TASK-009** Signed uploads. Files: `routes/uploads.ts`, `services/storage.ts`. Refs: API-005, DB-016, FR-006. Done: another user's uploadId is refused; `citizen` refused `after`; staff refused without in-scope `issueId`.
 - [ ] **TASK-010** Create issue with synchronous ward lookup and outbox. Files: `routes/issues.ts`, `services/issues.ts`. Refs: API-006, DB-002/006/007/010/012, FR-007, FR-008. Done: 10 concurrent same-key calls create one issue; `ward_id` resolved via `ST_Covers` inside TX; consent required; works with AI worker and Redis off.
