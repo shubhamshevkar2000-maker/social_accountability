@@ -76,7 +76,7 @@ flowchart LR
 - [x] **`TASK-011`** Read endpoints: nearby feed (`nearby`, `recent`, `priority` with frozen `asOf` cursor; excludes `flagged`/`rejected`/`manual_review`), issue detail (safe media URLs/placeholders, zero PII leak), timeline, My Reports, ward locate (`API-007`–`010`, `API-018`).
 - [x] **`TASK-012`** Citizen reactions (`Confirm`, `I'm Affected`, `Report Incorrect`), community verification threshold routing (3 weighted non-reporters), and one-time rejection appeal (`API-011`, `API-012`, `API-032`).
 - [x] **`TASK-013`** Per-user rate limits (5/hr, 15/day, 3/day for accounts < 24 h; 60 reactions/hr) and push token registration (`API-017`).
-- [ ] **GATE 1:** All API Vitest integration tests (including RBAC allowed/wrong-role/wrong-scope and concurrency idempotency tests) pass against local Supabase.
+- [x] **GATE 1:** All API Vitest integration tests (including RBAC allowed/wrong-role/wrong-scope and concurrency idempotency tests) pass against local Supabase.
 
 ### Milestone 2: Citizen Mobile App (Weeks 3–4)
 - [ ] **`TASK-014`** Expo Router + NativeWind scaffold, onboarding (independent platform + 112 emergency notice + 18+/DPDP consent), Email OTP & Google sign-in on real Android device (`FR-001`).
