@@ -1,0 +1,32 @@
+[project]
+name = "civicpulse-ai-worker"
+version = "0.0.0"
+description = "CivicPulse background AI verification worker, outbox relay, and ARQ queue."
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: marks tests that call the live Gemini API (skipped by default in CI)",
+]

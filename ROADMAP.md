@@ -60,7 +60,7 @@ flowchart LR
 > **Strict Rule (`AGENTS.md` §2):** Execute **one `TASK` at a time**. Do not start any `[v1.1-Pilot]` feature until **Gate 5 (`v1.0.0`)** passes.
 
 ### Milestone 0: Monorepo & Database (Week 1)
-- [ ] **`TASK-001`** Scaffold Turborepo + `pnpm` workspace (`apps/mobile`, `apps/web`, `apps/api`, `apps/ai-worker`, `packages/shared`, `.env.example`, `.gitignore`).
+- [x] **`TASK-001`** Scaffold Turborepo + `pnpm` workspace (`apps/mobile`, `apps/web`, `apps/api`, `apps/ai-worker`, `packages/shared`, `.env.example`, `.gitignore`).
 - [ ] **`TASK-002`** Build shared enums & Zod schemas in `packages/shared` (`UserRole`, `Category`, `VerificationStatus`, `IssueStatus`, `ReactionType`, `EvidenceKind`, request/response DTOs) + unit tests.
 - [ ] **`TASK-003`** Create SQL migrations (`0001_init.sql`, `0002_triggers.sql`) covering `DB-001`–`DB-017`, PostGIS & `pgvector` extensions, GiST/HNSW/B-Tree indexes, `set_updated_at()` triggers, guarded `broadcast_issue()` trigger, and deny-all RLS.
 - [ ] **`TASK-004`** Configure `supabase/seed.sql` (`VASHI-PILOT` placeholder ward, 7 departments, all 10 category routing rules) and private/public storage buckets in `supabase/config.toml`.

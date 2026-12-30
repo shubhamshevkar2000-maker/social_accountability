@@ -1,0 +1,14 @@
+{
+  "name": "@civicpulse/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint lib",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@civicpulse/shared": "workspace:*"
+  }
+}
