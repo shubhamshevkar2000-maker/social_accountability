@@ -1,4 +1,4 @@
-import { ReactionType, UserRole } from '@civicpulse/shared';
+import { EvidenceKind, IssueStatus, ReactionType, UserRole } from '@civicpulse/shared';
 import {
   boolean,
   integer,
@@ -17,6 +17,12 @@ export const userRoleEnum = pgEnum('user_role', userRoleValues);
 
 const reactionTypeValues = ReactionType.options as [ReactionType, ...ReactionType[]];
 export const reactionTypeEnum = pgEnum('reaction_type', reactionTypeValues);
+
+const evidenceKindValues = EvidenceKind.options as [EvidenceKind, ...EvidenceKind[]];
+export const evidenceKindEnum = pgEnum('evidence_kind', evidenceKindValues);
+
+const issueStatusValues = IssueStatus.options as [IssueStatus, ...IssueStatus[]];
+export const issueStatusEnum = pgEnum('issue_status', issueStatusValues);
 
 /** DB-001 [v1.0-MVP]: application user profile, role, moderator, and consent state. */
 export const users = pgTable('users', {
@@ -42,12 +48,31 @@ export const staffAssignments = pgTable('staff_assignments', {
   departmentId: uuid('department_id'),
 });
 
-/** DB-006 [v1.0-MVP]: minimal issue columns needed for reaction-count reconciliation in TASK-008. */
+/** DB-006 [v1.0-MVP]: columns needed for reaction reconciliation (TASK-008) & scope checks (TASK-009). */
 export const issues = pgTable('issues', {
   id: uuid('id').primaryKey().defaultRandom(),
   reporterId: uuid('reporter_id').references(() => users.id, { onDelete: 'set null' }),
+  wardId: uuid('ward_id'),
+  departmentId: uuid('department_id'),
+  assignedTo: uuid('assigned_to').references(() => users.id, { onDelete: 'set null' }),
+  status: issueStatusEnum('status').notNull().default('open'),
   confirmationCount: integer('confirmation_count').notNull().default(0),
   affectedCount: integer('affected_count').notNull().default(0),
+});
+
+/** DB-016 [v1.0-MVP]: server-tracked signed upload intents for private media bucket. */
+export const uploadIntents = pgTable('upload_intents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  issueId: uuid('issue_id').references(() => issues.id, { onDelete: 'cascade' }),
+  objectPath: text('object_path').notNull().unique(),
+  purpose: evidenceKindEnum('purpose').notNull(),
+  expectedSizeBytes: integer('expected_size_bytes').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** DB-008 [v1.0-MVP]: citizen reactions (confirm, im_affected, report_incorrect). */

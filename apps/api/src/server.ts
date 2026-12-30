@@ -7,6 +7,15 @@ import { createRbacGuards, type RbacGuards } from './plugins/rbac.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { createMeService, registerMeRoutes, type MeService } from './routes/me.js';
 import {
+  createUploadService,
+  registerUploadRoutes,
+  type UploadService,
+} from './routes/uploads.js';
+import {
+  createSupabaseStorageClient,
+  type StorageClient,
+} from './services/storage.js';
+import {
   createSupabaseAdminClient,
   type SupabaseAdminClient,
 } from './services/supabaseAdmin.js';
@@ -37,7 +46,9 @@ export interface BuildServerOptions {
   supabaseUrl?: string;
   supabaseServiceRoleKey?: string;
   supabaseAdmin?: SupabaseAdminClient;
+  storage?: StorageClient;
   meService?: MeService;
+  uploadService?: UploadService;
   auth?: Omit<AuthPluginOptions, 'db' | 'supabaseUrl'>;
   checkDb?: () => Promise<boolean>;
   logLevel?: string;
@@ -106,15 +117,31 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
         })
       : undefined);
 
+  const storage =
+    options.storage ??
+    (options.supabaseUrl && options.supabaseServiceRoleKey
+      ? createSupabaseStorageClient({
+          supabaseUrl: options.supabaseUrl,
+          serviceRoleKey: options.supabaseServiceRoleKey,
+        })
+      : undefined);
+
   const meService =
     options.meService ??
     (db && supabaseAdmin ? createMeService(db, supabaseAdmin) : undefined);
+
+  const uploadService =
+    options.uploadService ??
+    (db && storage ? createUploadService({ db, storage }) : undefined);
 
   await app.register(
     async (v1) => {
       registerHealthRoutes(v1, { checkDb });
       if (meService) {
         registerMeRoutes(v1, { guards, service: meService });
+      }
+      if (uploadService) {
+        registerUploadRoutes(v1, { guards, service: uploadService });
       }
       if (options.registerTestRoutes) {
         await options.registerTestRoutes(v1, guards);
