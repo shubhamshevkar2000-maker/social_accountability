@@ -28,6 +28,11 @@ export interface VerifiedObjectInfo {
 
 export interface StorageClient {
   createSignedUploadUrl(objectPath: string): Promise<SignedUploadResult>;
+  createSignedReadUrl(
+    bucket: string,
+    objectPath: string,
+    expiresInSeconds?: number,
+  ): Promise<string>;
   verifyUploadedObject(
     objectPath: string,
     expectedSizeBytes: number,
@@ -55,6 +60,23 @@ export type DbOrTx = Pick<DatabaseClient['db'], 'select' | 'update'>;
 const SignResponseSchema = z.object({
   url: z.string().min(1),
 });
+
+const SignReadResponseSchema = z.object({
+  signedURL: z.string().min(1),
+});
+
+function normalizeSignedStorageUrl(baseUrl: string, rawUrl: string): string {
+  if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+    return rawUrl;
+  }
+  if (rawUrl.startsWith('/storage/v1/')) {
+    return `${baseUrl}${rawUrl}`;
+  }
+  if (rawUrl.startsWith('/')) {
+    return `${baseUrl}/storage/v1${rawUrl}`;
+  }
+  return `${baseUrl}/storage/v1/${rawUrl}`;
+}
 
 function normalizeBaseUrl(url: string): string {
   return url.replace(/\/+$/, '');
@@ -107,17 +129,7 @@ export function createSupabaseStorageClient(options: SupabaseStorageOptions): St
         throw AppError.serviceUnavailable('Invalid storage sign response', 'STORAGE_ERROR');
       }
 
-      const rawUrl = parsed.data.url;
-      let signedUrl: string;
-      if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
-        signedUrl = rawUrl;
-      } else if (rawUrl.startsWith('/storage/v1/')) {
-        signedUrl = `${baseUrl}${rawUrl}`;
-      } else if (rawUrl.startsWith('/')) {
-        signedUrl = `${baseUrl}/storage/v1${rawUrl}`;
-      } else {
-        signedUrl = `${baseUrl}/storage/v1/${rawUrl}`;
-      }
+      const signedUrl = normalizeSignedStorageUrl(baseUrl, parsed.data.url);
 
       const token = new URL(signedUrl).searchParams.get('token');
       if (!token) {
@@ -130,6 +142,34 @@ export function createSupabaseStorageClient(options: SupabaseStorageOptions): St
         path: objectPath,
         expiresAt: new Date(Date.now() + UPLOAD_INTENT_TTL_MS).toISOString(),
       };
+    },
+
+    async createSignedReadUrl(
+      bucket: string,
+      objectPath: string,
+      expiresInSeconds = 300,
+    ): Promise<string> {
+      const encodedPath = encodeObjectPath(objectPath);
+      const endpoint = `${baseUrl}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${encodedPath}`;
+      const response = await fetchFn(endpoint, {
+        method: 'POST',
+        headers: {
+          ...authHeaders,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ expiresIn: expiresInSeconds }),
+      });
+
+      if (!response.ok) {
+        throw AppError.serviceUnavailable('Failed to create signed read URL', 'STORAGE_ERROR');
+      }
+
+      const parsed = SignReadResponseSchema.safeParse(await response.json());
+      if (!parsed.success) {
+        throw AppError.serviceUnavailable('Invalid storage sign read response', 'STORAGE_ERROR');
+      }
+
+      return normalizeSignedStorageUrl(baseUrl, parsed.data.signedURL);
     },
 
     async verifyUploadedObject(

@@ -247,6 +247,9 @@ describe('POST /api/v1/uploads/sign role & purpose matrix (mocked storage, CI-sa
           expiresAt: '2026-12-30T12:00:00.000Z',
         };
       },
+      async createSignedReadUrl(bucket: string, objectPath: string) {
+        return `${DEFAULT_LOCAL_SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}?token=read_tok`;
+      },
       async verifyUploadedObject() {
         return { sizeBytes: 1000, contentType: 'image/jpeg' };
       },
@@ -476,6 +479,9 @@ describe('upload_intents & claimUploadIntent integration (live Postgres / local 
               path: objectPath,
               expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
             };
+          },
+          async createSignedReadUrl(bucket: string, objectPath: string) {
+            return `${DEFAULT_LOCAL_SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}?token=read_tok`;
           },
           async verifyUploadedObject() {
             return { sizeBytes: 128, contentType: 'image/jpeg' };
