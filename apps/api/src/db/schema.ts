@@ -89,6 +89,21 @@ export const departments = pgTable('departments', {
   isActive: boolean('is_active').notNull().default(true),
 });
 
+/** DB-004 [v1.0-MVP]: deterministic (ward_id, category) -> department_id routing rules. */
+export const departmentRoutingRules = pgTable(
+  'department_routing_rules',
+  {
+    wardId: uuid('ward_id')
+      .notNull()
+      .references(() => wards.id),
+    category: issueCategoryEnum('category').notNull(),
+    departmentId: uuid('department_id')
+      .notNull()
+      .references(() => departments.id),
+  },
+  (t) => [primaryKey({ columns: [t.wardId, t.category] })],
+);
+
 /** DB-005 [v1.0-MVP]: jurisdiction scope assignments for staff accounts. */
 export const staffAssignments = pgTable('staff_assignments', {
   id: uuid('id').primaryKey().defaultRandom(),

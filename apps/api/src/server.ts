@@ -4,10 +4,12 @@ import { type DatabaseClient } from './db/index.js';
 import { registerAuth, type AuthPluginOptions } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/errorHandler.js';
 import { createRbacGuards, type RbacGuards } from './plugins/rbac.js';
+import { registerAppealRoutes } from './routes/appeals.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerIssueReadRoutes } from './routes/issues.read.js';
 import { registerIssueRoutes } from './routes/issues.js';
 import { createMeService, registerMeRoutes, type MeService } from './routes/me.js';
+import { registerReactionRoutes } from './routes/reactions.js';
 import {
   createUploadService,
   registerUploadRoutes,
@@ -24,6 +26,12 @@ import {
   createSupabaseAdminClient,
   type SupabaseAdminClient,
 } from './services/supabaseAdmin.js';
+import {
+  createAppealService,
+  createReactionService,
+  type AppealService,
+  type ReactionService,
+} from './services/verification.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
@@ -56,6 +64,8 @@ export interface BuildServerOptions {
   uploadService?: UploadService;
   issueService?: IssueService;
   issueReadService?: IssueReadService;
+  reactionService?: ReactionService;
+  appealService?: AppealService;
   wardService?: WardService;
   auth?: Omit<AuthPluginOptions, 'db' | 'supabaseUrl'>;
   checkDb?: () => Promise<boolean>;
@@ -150,6 +160,13 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
     options.issueReadService ??
     (db && storage ? createIssueReadService({ db, storage }) : undefined);
 
+  const reactionService =
+    options.reactionService ?? (db ? createReactionService(db) : undefined);
+
+  const appealService =
+    options.appealService ??
+    (db && issueReadService ? createAppealService(db, issueReadService) : undefined);
+
   const wardService =
     options.wardService ?? (db ? createWardService(db) : undefined);
 
@@ -167,6 +184,12 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       }
       if (issueReadService) {
         registerIssueReadRoutes(v1, { guards, service: issueReadService });
+      }
+      if (reactionService) {
+        registerReactionRoutes(v1, { guards, service: reactionService });
+      }
+      if (appealService) {
+        registerAppealRoutes(v1, { guards, service: appealService });
       }
       if (wardService) {
         registerWardRoutes(v1, wardService);

@@ -19,6 +19,7 @@ export {
   IssueMedia,
   NearbyQuery,
   ReactionBody,
+  ReactionCountsRes,
   TimelineEntry,
 } from './issues.js';
 export { AssignReq, DecisionReq, ResolutionReq, StatusReq } from './officer.js';

@@ -74,7 +74,7 @@ flowchart LR
 - [x] **`TASK-009`** Signed upload intent generation with strict role/purpose/issueId guards (`API-005`, `DB-016`).
 - [x] **`TASK-010`** Issue creation fast path (`API-006`): `Idempotency-Key` + `request_hash`, synchronous `ST_Covers` `ward_id` lookup, single-transaction insert (`issues` + `issue_evidence` + `issue_status_logs` + `job_outbox`). Verified with Redis offline.
 - [x] **`TASK-011`** Read endpoints: nearby feed (`nearby`, `recent`, `priority` with frozen `asOf` cursor; excludes `flagged`/`rejected`/`manual_review`), issue detail (safe media URLs/placeholders, zero PII leak), timeline, My Reports, ward locate (`API-007`–`010`, `API-018`).
-- [ ] **`TASK-012`** Citizen reactions (`Confirm`, `I'm Affected`, `Report Incorrect`), community verification threshold routing (3 weighted non-reporters), and one-time rejection appeal (`API-011`, `API-012`, `API-032`).
+- [x] **`TASK-012`** Citizen reactions (`Confirm`, `I'm Affected`, `Report Incorrect`), community verification threshold routing (3 weighted non-reporters), and one-time rejection appeal (`API-011`, `API-012`, `API-032`).
 - [ ] **`TASK-013`** Per-user rate limits (5/hr, 15/day, 3/day for accounts < 24 h; 60 reactions/hr) and push token registration (`API-017`).
 - [ ] **GATE 1:** All API Vitest integration tests (including RBAC allowed/wrong-role/wrong-scope and concurrency idempotency tests) pass against local Supabase.
 

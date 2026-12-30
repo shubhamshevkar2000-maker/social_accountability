@@ -97,6 +97,15 @@ export const ReactionBody = z.object({
 });
 export type ReactionBody = z.infer<typeof ReactionBody>;
 
+/** Response payload for API-011 PUT and API-012 DELETE /issues/:id/reactions/:type (docs/03 §4). */
+export const ReactionCountsRes = z.object({
+  confirmationCount: z.number().int().nonnegative(),
+  affectedCount: z.number().int().nonnegative(),
+  myReactions: z.array(ReactionType),
+  verificationStatus: VerificationStatus,
+});
+export type ReactionCountsRes = z.infer<typeof ReactionCountsRes>;
+
 /** Request body for API-032 POST /issues/:id/appeal (docs/03 §3). */
 export const AppealReq = z.object({
   reason: z.string().trim().min(5).max(300),

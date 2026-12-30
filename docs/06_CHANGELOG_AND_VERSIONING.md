@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-06
-version: 1.0.4-draft
+version: 1.0.5-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2026-12-30
@@ -32,6 +32,10 @@ related_docs: [DOC-00, DOC-05]
 Prompt for the agent: "Apply IDEA-xxx for vX.Y following docs/06 §3. Change docs only, then show me the diff."
 
 ## 4. Changelog
+### v1.0.5-draft (2026-12-30)
+**TASK-012 reaction counts DTO sync** (`docs/03` and `docs/06` bumped to `1.0.5-draft`):
+- **Reaction counts response (`packages/shared`, `docs/03` §4):** Added `ReactionCountsRes` (`{ confirmationCount, affectedCount, myReactions, verificationStatus }`) for `API-011` and `API-012`.
+
 ### v1.0.4-draft (2026-12-30)
 **TASK-008 `/me` schema sync** (`docs/03` and `docs/06` bumped to `1.0.4-draft`):
 - **Profile schemas (`packages/shared`, `docs/03` §4):** Added `StaffScopeRes`, `MeRes` (including `locale`), and `PatchMeReq` (non-empty update; `consent_accepted_at` always set server-side) for `API-002` and `API-003`.

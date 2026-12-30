@@ -22,6 +22,7 @@ import {
   NearbyQuery,
   PatchMeReq,
   ReactionBody,
+  ReactionCountsRes,
   ReactionType,
   ResolutionReq,
   SignUploadReq,
@@ -356,10 +357,27 @@ describe('issue schemas (API-006..012, API-032)', () => {
     );
   });
 
-  it('validates ReactionBody, AppealReq, and TimelineEntry', () => {
+  it('validates ReactionBody, ReactionCountsRes, AppealReq, and TimelineEntry', () => {
     expect(ReactionBody.parse({})).toEqual({});
     expect(ReactionBody.parse({ reason: '  Already fixed  ' }).reason).toBe('Already fixed');
     expect(ReactionBody.safeParse({ reason: 'no' }).success).toBe(false);
+
+    expect(
+      ReactionCountsRes.parse({
+        confirmationCount: 3,
+        affectedCount: 2,
+        myReactions: ['confirm'],
+        verificationStatus: 'community_verified',
+      }).confirmationCount,
+    ).toBe(3);
+    expect(
+      ReactionCountsRes.safeParse({
+        confirmationCount: -1,
+        affectedCount: 0,
+        myReactions: [],
+        verificationStatus: 'open',
+      }).success,
+    ).toBe(false);
 
     expect(AppealReq.parse({ reason: '  Clear open manhole visible  ' }).reason).toBe(
       'Clear open manhole visible',

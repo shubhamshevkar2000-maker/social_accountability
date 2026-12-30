@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-03
-version: 1.0.4-draft
+version: 1.0.5-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2026-12-30
@@ -414,8 +414,8 @@ Guards: P public, U signed in, S staff in scope (plus `dept_head` within ward sc
 | API-008 | v1.0-MVP | GET /issues/:id | P | → IssueDetail (`rejectionReason`/`appealReason` returned only to reporter, moderators, `super_admin`) |
 | API-009 | v1.0-MVP | GET /issues/:id/timeline | P | → `{items: TimelineEntry[]}` |
 | API-010 | v1.0-MVP | GET /me/issues | U | cursor → page of IssueCard |
-| API-011 | v1.0-MVP | PUT /issues/:id/reactions/:type | U citizen | ReactionBody (reason required for `report_incorrect`; requires `consent_accepted_at`) → counts |
-| API-012 | v1.0-MVP | DELETE /issues/:id/reactions/:type | U citizen | → counts |
+| API-011 | v1.0-MVP | PUT /issues/:id/reactions/:type | U citizen | ReactionBody (reason required for `report_incorrect`; requires `consent_accepted_at`) → ReactionCountsRes |
+| API-012 | v1.0-MVP | DELETE /issues/:id/reactions/:type | U citizen | → ReactionCountsRes |
 | API-013 | v1.1-Pilot | POST /issues/:id/evidence | U citizen | `{uploadId, location, capturedAt, captureSource, note?}` → 201 |
 | API-014 | v1.1-Pilot | POST /issues/:id/comments | U citizen | `{kind, body}` → 201 |
 | API-015 | v1.1-Pilot | GET /issues/:id/comments | P | cursor → page |

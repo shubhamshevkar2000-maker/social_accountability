@@ -32,6 +32,7 @@ export type {
   PatchMeReq,
   PriorityCursorPayload,
   ReactionBody,
+  ReactionCountsRes,
   RecentCursorPayload,
   ResolutionReq,
   SignUploadReq,
