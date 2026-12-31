@@ -375,6 +375,11 @@ def test_sanitize_error_message_redacts_google_api_key() -> None:
     assert "AIzaSy" not in sanitized
     assert "***" in sanitized
 
+    raw_aq = "request failed with AQ.Ab8RN6DUMMY_TOKEN.1234567890abcdef in header"
+    sanitized_aq = sanitize_error_message(raw_aq)
+    assert "AQ.Ab8RN6" not in sanitized_aq
+    assert "***" in sanitized_aq
+
 
 @pytest.mark.live
 @pytest.mark.asyncio

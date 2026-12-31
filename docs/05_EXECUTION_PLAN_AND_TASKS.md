@@ -41,8 +41,8 @@ Do tasks in order. Check the box only when the Done test passes. Stop at each ga
 ## Milestone 3: AI worker [v1.0-MVP]
 - [x] **TASK-020** Worker, outbox relay, ARQ (`poll_delay = 2.0–5.0` s), health. Files: `apps/ai-worker/app/{main,worker,outbox}.py`. Refs: DB-012, AI-022–024. Done: rows created while Redis was down are processed after recovery.
 - [x] **TASK-021** Gatekeeper + `blur_path` generation. Files: `app/stages/gate.py`. Refs: AI-004–008. Done: fixtures for each rejection; low-res blurred JPEG uploaded to private bucket.
-- [ ] **TASK-022** Gemini analysis. Files: `app/schemas.py`, `app/stages/analyze.py`, `app/prompts/civic_v1.txt`. Refs: AI-001–003, AI-009–011. Done: verify exact `GEMINI_MODEL` / `EMBEDDING_MODEL` IDs against current Google AI Studio docs; mocked and one live call validate.
-- [ ] **TASK-023** Gating, department routing, media publish. Files: `app/stages/decide.py`. Refs: AI-012–016, DB-011, FR-016. Done: table-driven tests of every row; uses `ward_id` from `POST /issues` (fallback `ST_Covers` if null); publishes `public_path` for `needs_community_verification` when `contains_pii=false`.
+- [x] **TASK-022** Gemini analysis. Files: `app/schemas.py`, `app/stages/analyze.py`, `app/prompts/civic_v1.txt`. Refs: AI-001–003, AI-009–011. Done: verify exact `GEMINI_MODEL` / `EMBEDDING_MODEL` IDs against current Google AI Studio docs; mocked and one live call validate.
+- [x] **TASK-023** Gating, department routing, media publish. Files: `app/stages/decide.py`. Refs: AI-012–016, DB-011, FR-016. Done: table-driven tests of every row; uses `ward_id` from `POST /issues` (fallback `ST_Covers` if null); publishes `public_path` for `needs_community_verification` when `contains_pii=false`.
 - [ ] **TASK-024** Push sender and sweepers. Files: `app/jobs/{push,sweep,cleanup}.py`. Refs: FR-017, AI-024. Done: stale pending moves to manual_review; orphans deleted.
 - [ ] **TASK-025** Five-case suite, cost cap, retries. Files: `tests/**`. Refs: AI-021–023, §10. Done: T1–T5 pass.
 **Gate 3:** real photo verified in < 20 s p95 over 20 runs.

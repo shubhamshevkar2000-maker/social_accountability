@@ -12,6 +12,7 @@ APP_MODULES = [
     "app.schemas",
     "app.stages",
     "app.stages.analyze",
+    "app.stages.decide",
     "app.stages.gate",
     "app.storage",
     "app.worker",

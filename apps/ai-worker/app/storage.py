@@ -18,6 +18,11 @@ def build_blur_object_path(evidence_id: str) -> str:
     return f"blur/{evidence_id}.jpg"
 
 
+def build_public_object_path(evidence_id: str) -> str:
+    """Canonical path inside `issue-media-public` for EXIF-stripped non-PII photos (AI-015)."""
+    return f"public/{evidence_id}.jpg"
+
+
 def _encode_object_path(object_path: str) -> str:
     return "/".join(quote(part, safe="") for part in object_path.lstrip("/").split("/"))
 
@@ -27,7 +32,7 @@ class StorageError(RuntimeError):
 
 
 class StorageClient(Protocol):
-    """Injectable storage interface for Stage 1 gatekeeper and offline CI tests."""
+    """Injectable storage interface for Stage 1/3 pipeline and offline CI tests."""
 
     async def download_private(self, object_path: str) -> bytes: ...
 
@@ -39,6 +44,15 @@ class StorageClient(Protocol):
     ) -> str: ...
 
     async def delete_private(self, object_path: str) -> None: ...
+
+    async def upload_public(
+        self,
+        object_path: str,
+        data: bytes,
+        content_type: str = "image/jpeg",
+    ) -> str: ...
+
+    async def delete_public(self, object_path: str) -> None: ...
 
 
 class SupabaseStorageClient:
@@ -130,6 +144,49 @@ class SupabaseStorageClient:
                     resp = await client.delete(url, headers=headers)
             if resp.status_code >= 400 and resp.status_code != 404:
                 raise StorageError(f"Failed to delete private media (HTTP {resp.status_code})")
+        except StorageError:
+            raise
+        except Exception as exc:
+            raise StorageError(self._sanitize(str(exc))) from exc
+
+    async def upload_public(
+        self,
+        object_path: str,
+        data: bytes,
+        content_type: str = "image/jpeg",
+    ) -> str:
+        url = self._object_url(PUBLIC_MEDIA_BUCKET, object_path)
+        headers = {**self._auth_headers(content_type), "x-upsert": "true"}
+        try:
+            if self._http_client is not None:
+                resp = await self._http_client.post(
+                    url,
+                    headers=headers,
+                    content=data,
+                    timeout=self._timeout_s,
+                )
+            else:
+                async with httpx.AsyncClient(timeout=self._timeout_s) as client:
+                    resp = await client.post(url, headers=headers, content=data)
+            if resp.status_code >= 400:
+                raise StorageError(f"Failed to upload public media (HTTP {resp.status_code})")
+            return object_path
+        except StorageError:
+            raise
+        except Exception as exc:
+            raise StorageError(self._sanitize(str(exc))) from exc
+
+    async def delete_public(self, object_path: str) -> None:
+        url = self._object_url(PUBLIC_MEDIA_BUCKET, object_path)
+        headers = self._auth_headers()
+        try:
+            if self._http_client is not None:
+                resp = await self._http_client.delete(url, headers=headers, timeout=self._timeout_s)
+            else:
+                async with httpx.AsyncClient(timeout=self._timeout_s) as client:
+                    resp = await client.delete(url, headers=headers)
+            if resp.status_code >= 400 and resp.status_code != 404:
+                raise StorageError(f"Failed to delete public media (HTTP {resp.status_code})")
         except StorageError:
             raise
         except Exception as exc:

@@ -83,6 +83,19 @@ class _FakeStorage:
     async def delete_private(self, object_path: str) -> None:
         self.objects.pop(object_path, None)
 
+    async def upload_public(
+        self,
+        object_path: str,
+        data: bytes,
+        content_type: str = "image/jpeg",
+    ) -> str:
+        self.objects[f"public:{object_path}"] = data
+        self.uploaded_content_types[f"public:{object_path}"] = content_type
+        return object_path
+
+    async def delete_public(self, object_path: str) -> None:
+        self.objects.pop(f"public:{object_path}", None)
+
 
 class _FakePhashLookup:
     def __init__(self, matches: list[PhashMatch]) -> None:

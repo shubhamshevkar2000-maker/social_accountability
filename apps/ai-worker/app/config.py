@@ -12,7 +12,7 @@ _TOKEN_PARAM_RE = re.compile(
     r"((?:[?&]|\b)(?:token|key|apikey|password|secret)=)([^&\s]+)",
     re.IGNORECASE,
 )
-_GOOGLE_API_KEY_RE = re.compile(r"AIza[0-9A-Za-z\-_]{10,}")
+_GOOGLE_API_KEY_RE = re.compile(r"(?:AIza|AQ\.)[0-9A-Za-z\-_.]{10,}")
 
 
 def sanitize_error_message(message: str, max_length: int = 500) -> str:
