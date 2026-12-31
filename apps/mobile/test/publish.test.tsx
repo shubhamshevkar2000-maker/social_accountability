@@ -121,6 +121,8 @@ function createMockApi(overrides: Partial<CivicPulseApiClient> = {}): CivicPulse
       verificationStatus: 'pending_verification' as const,
     })),
     appealIssue: jest.fn(async () => MOCK_CREATED_ISSUE),
+    registerPushToken: jest.fn(async () => undefined),
+    deleteMe: jest.fn(async () => undefined),
     ...overrides,
   };
 }

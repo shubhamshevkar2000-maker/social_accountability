@@ -7,6 +7,7 @@ import {
   MeRes,
   NearbyQuery,
   PatchMeReq,
+  PushTokenReq,
   ReactionBody,
   ReactionCountsRes,
   ReactionType,
@@ -131,6 +132,8 @@ export interface CivicPulseApiClient {
     accessToken?: string | null,
   ): Promise<ReactionCountsRes>;
   appealIssue(id: string, body: AppealReq, accessToken?: string | null): Promise<IssueDetail>;
+  registerPushToken(payload: PushTokenReq, accessToken?: string | null): Promise<void>;
+  deleteMe(accessToken?: string | null): Promise<void>;
 }
 
 function isLoopbackHost(hostname: string): boolean {
@@ -565,6 +568,23 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
         accessToken,
       );
       return rewriteIssueDetailMediaUrls(detail, resolveSupabaseUrl(), options.isDev);
+    },
+
+    registerPushToken(payload: PushTokenReq, accessToken?: string | null): Promise<void> {
+      const validated = PushTokenReq.parse(payload);
+      return request(
+        '/push-tokens',
+        {
+          method: 'POST',
+          body: JSON.stringify(validated),
+        },
+        () => undefined,
+        accessToken,
+      );
+    },
+
+    deleteMe(accessToken?: string | null): Promise<void> {
+      return request('/me', { method: 'DELETE' }, () => undefined, accessToken);
     },
   };
 }

@@ -39,6 +39,12 @@ const config: ExpoConfig = {
           'CivicPulse uses your location while reporting to pin the civic issue on the ward map.',
       },
     ],
+    [
+      'expo-notifications',
+      {
+        color: '#047857',
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

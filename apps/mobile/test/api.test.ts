@@ -544,4 +544,52 @@ describe('mobile API client', () => {
     expect(appealed.canAppeal).toBe(false);
     expect(appealed.media[0]?.url).toBe(rewrittenMedia);
   });
+
+  it('registers push token (204) and deletes account (204)', async () => {
+    const fetchMock = jest
+      .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'DELETE_FAILED',
+              message: 'Could not delete auth account',
+              requestId: 'req-del',
+            },
+          }),
+          { status: 500, headers: { 'content-type': 'application/json' } },
+        ),
+      );
+
+    const client = createApiClient({
+      baseUrl: 'http://10.29.182.203:3001/api/v1',
+      getAccessToken: () => 'jwt-token',
+      fetchImpl: fetchMock,
+    });
+
+    await expect(
+      client.registerPushToken(
+        { token: 'ExponentPushToken[abcdef123456]', platform: 'android' },
+        'explicit-token',
+      ),
+    ).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://10.29.182.203:3001/api/v1/push-tokens');
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('POST');
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify({ token: 'ExponentPushToken[abcdef123456]', platform: 'android' }),
+    );
+
+    await expect(client.deleteMe('explicit-token')).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('http://10.29.182.203:3001/api/v1/me');
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('DELETE');
+
+    await expect(client.deleteMe('explicit-token')).rejects.toMatchObject({
+      name: ApiClientError.name,
+      status: 500,
+      code: 'DELETE_FAILED',
+      requestId: 'req-del',
+    });
+  });
 });

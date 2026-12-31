@@ -35,7 +35,7 @@ Do tasks in order. Check the box only when the Done test passes. Stop at each ga
 - [x] **TASK-016** Publish flow, optimistic UI, retry. Files: `src/features/report/publish.ts`. Refs: API-005/006, FR-007, FR-008. Done: airplane-mode retry creates one issue.
 - [x] **TASK-017** Feed and map. Files: `app/(tabs)/{index,map}.tsx`. Refs: API-007, FR-009, FR-010. Done: filters and pagination work.
 - [x] **TASK-018** Detail, reactions, My Reports (incl. one-time appeal), profile. Files: `app/issue/[id].tsx`, `app/(tabs)/{mine,profile}.tsx`. Refs: API-004, 008–012, 032, FR-011–014, FR-025. Done: realtime badge update and appeal submission work.
-- [ ] **TASK-019** Push registration and deep links. Files: `src/lib/push.ts`. Refs: API-017, FR-017. Done: tapping a push opens the issue.
+- [x] **TASK-019** Push registration and deep links. Files: `src/lib/push.ts`. Refs: API-017, FR-017. Done: tapping a push opens the issue.
 **Gate 2:** end-to-end report on device (stays "AI Checking").
 
 ## Milestone 3: AI worker [v1.0-MVP]
