@@ -18,6 +18,7 @@ export const queryKeys = {
       params ? (['issues', 'nearby', params] as const) : (['issues', 'nearby'] as const),
     mine: () => ['issues', 'mine'] as const,
     detail: (id: string) => ['issues', 'detail', id] as const,
+    timeline: (id: string) => ['issues', 'timeline', id] as const,
   },
   wards: {
     locate: (lat: number, lng: number) =>

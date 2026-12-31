@@ -421,4 +421,127 @@ describe('mobile API client', () => {
     expect(rewriteLocalDevMediaUrl(prodUrl, 'http://10.29.182.203:54321', true)).toBe(prodUrl);
     expect(rewriteLocalDevMediaUrl(rawThumb, 'http://10.29.182.203:54321', false)).toBe(rawThumb);
   });
+
+  it('fetches issue detail (rewriting dev media URLs), timeline, reactions, and appeal', async () => {
+    const issueId = '77777777-7777-4777-8777-777777777777';
+    const loopbackMedia =
+      'http://127.0.0.1:54321/storage/v1/object/sign/issue-media-private/orig.jpg?token=rt';
+    const rewrittenMedia =
+      'http://10.29.182.203:54321/storage/v1/object/sign/issue-media-private/orig.jpg?token=rt';
+
+    const detail = {
+      id: issueId,
+      category: 'pothole',
+      summary: 'Deep pothole',
+      thumbnailUrl: loopbackMedia,
+      location: { lat: 19.077, lng: 72.998 },
+      distanceM: 120,
+      verificationStatus: 'rejected',
+      status: 'open',
+      severity: 3,
+      confirmationCount: 1,
+      affectedCount: 0,
+      fromGallery: false,
+      createdAt: '2026-12-31T04:00:00.000Z',
+      description: 'Deep pothole near signal',
+      reporterName: 'Asha',
+      isMine: true,
+      myReactions: [],
+      rejectionReason: 'Photo appears blurry',
+      appealedAt: null,
+      appealReason: null,
+      canAppeal: true,
+      departmentName: null,
+      media: [{ url: loopbackMedia, kind: 'original', blurred: false, placeholder: null }],
+    };
+
+    const timeline = {
+      items: [
+        {
+          toStatus: 'open',
+          actorType: 'citizen',
+          publicNote: 'Issue reported',
+          createdAt: '2026-12-31T04:00:00.000Z',
+        },
+      ],
+    };
+
+    const reactionRes = {
+      confirmationCount: 2,
+      affectedCount: 0,
+      myReactions: ['confirm'],
+      verificationStatus: 'ai_verified',
+    };
+
+    const appealedDetail = {
+      ...detail,
+      verificationStatus: 'manual_review',
+      canAppeal: false,
+      appealedAt: '2026-12-31T05:00:00.000Z',
+      appealReason: 'Clear pothole in daylight',
+    };
+
+    const fetchMock = jest
+      .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(detail), { status: 200, headers: { 'content-type': 'application/json' } }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(timeline), { status: 200, headers: { 'content-type': 'application/json' } }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(reactionRes), { status: 200, headers: { 'content-type': 'application/json' } }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...reactionRes, confirmationCount: 1, myReactions: [] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(appealedDetail), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+
+    const client = createApiClient({
+      baseUrl: 'http://10.29.182.203:3001/api/v1',
+      supabaseUrl: 'http://10.29.182.203:54321',
+      getAccessToken: () => 'jwt-token',
+      fetchImpl: fetchMock,
+      isDev: true,
+    });
+
+    const fetchedDetail = await client.getIssueDetail(issueId, 'jwt-token');
+    expect(fetchedDetail.thumbnailUrl).toBe(rewrittenMedia);
+    expect(fetchedDetail.media[0]?.url).toBe(rewrittenMedia);
+
+    const fetchedTimeline = await client.getIssueTimeline(issueId, 'jwt-token');
+    expect(fetchedTimeline).toHaveLength(1);
+    expect(fetchedTimeline[0]?.publicNote).toBe('Issue reported');
+
+    const putRes = await client.putReaction(issueId, 'confirm', {}, 'jwt-token');
+    expect(fetchMock.mock.calls[2]?.[0]).toBe(
+      `http://10.29.182.203:3001/api/v1/issues/${issueId}/reactions/confirm`,
+    );
+    expect(fetchMock.mock.calls[2]?.[1]?.method).toBe('PUT');
+    expect(putRes.confirmationCount).toBe(2);
+
+    const delRes = await client.deleteReaction(issueId, 'confirm', 'jwt-token');
+    expect(fetchMock.mock.calls[3]?.[1]?.method).toBe('DELETE');
+    expect(delRes.myReactions).toEqual([]);
+
+    const appealed = await client.appealIssue(
+      issueId,
+      { reason: 'Clear pothole in daylight' },
+      'jwt-token',
+    );
+    expect(fetchMock.mock.calls[4]?.[0]).toBe(
+      `http://10.29.182.203:3001/api/v1/issues/${issueId}/appeal`,
+    );
+    expect(appealed.verificationStatus).toBe('manual_review');
+    expect(appealed.canAppeal).toBe(false);
+    expect(appealed.media[0]?.url).toBe(rewrittenMedia);
+  });
 });

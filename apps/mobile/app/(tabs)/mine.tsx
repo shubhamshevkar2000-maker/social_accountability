@@ -1,7 +1,7 @@
 import type { IssueCardPage } from '@civicpulse/shared';
 import { type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -17,7 +17,6 @@ import { mobileApi, useAuthStore } from '../../src/stores/auth';
 
 function SignedInMyReports() {
   const accessToken = useAuthStore((s) => s.session?.access_token ?? null);
-  const [detailNotice, setDetailNotice] = useState<string | null>(null);
 
   const query = useInfiniteQuery<
     IssueCardPage,
@@ -67,19 +66,14 @@ function SignedInMyReports() {
             <Text className="text-xs text-slate-600">
               Track verification status, appeals, and progress on issues you submitted.
             </Text>
-            {detailNotice ? (
-              <View className="mt-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <Text className="text-xs text-slate-700">{detailNotice}</Text>
-              </View>
-            ) : null}
           </View>
         }
         renderItem={({ item }) => (
           <IssueCardItem
             issue={item}
             showAppealHint
-            onPress={() =>
-              setDetailNotice('Issue detail view and one-time appeal submission arrive in TASK-018.')
+            onPress={(issue) =>
+              router.push({ pathname: '/issues/[id]', params: { id: issue.id } })
             }
           />
         )}

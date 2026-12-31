@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { router } from 'expo-router';
 import {
   ActivityIndicator,
   FlatList,
@@ -16,7 +16,6 @@ import {
 } from '../../src/features/feed';
 
 export default function FeedTabScreen() {
-  const [detailNotice, setDetailNotice] = useState<string | null>(null);
   const sort = useFeedFiltersStore((s) => s.sort);
   const radiusM = useFeedFiltersStore((s) => s.radiusM);
   const category = useFeedFiltersStore((s) => s.category);
@@ -69,18 +68,13 @@ export default function FeedTabScreen() {
               category={category}
               onChangeCategory={setCategory}
             />
-            {detailNotice ? (
-              <View className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <Text className="text-xs text-slate-700">{detailNotice}</Text>
-              </View>
-            ) : null}
           </View>
         }
         renderItem={({ item }) => (
           <IssueCardItem
             issue={item}
-            onPress={() =>
-              setDetailNotice('Issue detail view, reactions, and timeline arrive in TASK-018.')
+            onPress={(issue) =>
+              router.push({ pathname: '/issues/[id]', params: { id: issue.id } })
             }
           />
         )}

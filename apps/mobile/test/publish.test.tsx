@@ -106,6 +106,21 @@ function createMockApi(overrides: Partial<CivicPulseApiClient> = {}): CivicPulse
     getNearbyIssues: jest.fn(async () => ({ items: [], nextCursor: null })),
     getMyIssues: jest.fn(async () => ({ items: [], nextCursor: null })),
     locateWard: jest.fn(async () => ({ ward: null })),
+    getIssueDetail: jest.fn(async () => MOCK_CREATED_ISSUE),
+    getIssueTimeline: jest.fn(async () => []),
+    putReaction: jest.fn(async () => ({
+      confirmationCount: 1,
+      affectedCount: 0,
+      myReactions: ['confirm' as const],
+      verificationStatus: 'pending_verification' as const,
+    })),
+    deleteReaction: jest.fn(async () => ({
+      confirmationCount: 0,
+      affectedCount: 0,
+      myReactions: [],
+      verificationStatus: 'pending_verification' as const,
+    })),
+    appealIssue: jest.fn(async () => MOCK_CREATED_ISSUE),
     ...overrides,
   };
 }

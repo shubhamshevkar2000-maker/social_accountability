@@ -44,6 +44,14 @@ export default function RootLayout() {
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="auth" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="issues/[id]"
+            options={{
+              headerShown: true,
+              title: 'Issue Details',
+              headerBackTitle: 'Back',
+            }}
+          />
         </Stack>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { SignInPrompt } from '../../src/components/SignInPrompt';
 import { ReportComposer, usePublishIssue } from '../../src/features/report';
@@ -33,11 +34,21 @@ function SignedInReportTab() {
           </View>
           <Pressable
             accessibilityRole="button"
-            testID="report-another-button"
-            onPress={publisher.reset}
+            testID="report-view-detail-button"
+            onPress={() =>
+              router.push({ pathname: '/issues/[id]', params: { id: issue.id } })
+            }
             className="mt-5 items-center rounded-xl bg-emerald-700 px-4 py-3.5"
           >
-            <Text className="text-sm font-semibold text-white">Report Another Issue</Text>
+            <Text className="text-sm font-semibold text-white">View Report</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            testID="report-another-button"
+            onPress={publisher.reset}
+            className="mt-2.5 items-center rounded-xl border border-slate-300 bg-white px-4 py-3.5"
+          >
+            <Text className="text-sm font-semibold text-slate-800">Report Another Issue</Text>
           </Pressable>
         </View>
       </View>

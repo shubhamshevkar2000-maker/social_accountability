@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { View } from 'react-native';
 import {
   FeedControls,
   IssuesMapView,
@@ -9,7 +9,6 @@ import {
 } from '../../src/features/feed';
 
 export default function MapTabScreen() {
-  const [detailNotice, setDetailNotice] = useState<string | null>(null);
   const sort = useFeedFiltersStore((s) => s.sort);
   const radiusM = useFeedFiltersStore((s) => s.radiusM);
   const category = useFeedFiltersStore((s) => s.category);
@@ -41,9 +40,6 @@ export default function MapTabScreen() {
           onChangeCategory={setCategory}
           compact
         />
-        {detailNotice ? (
-          <Text className="pb-2 text-xs text-slate-600">{detailNotice}</Text>
-        ) : null}
       </View>
 
       <IssuesMapView
@@ -52,8 +48,8 @@ export default function MapTabScreen() {
         radiusM={radiusM}
         issues={feed.items}
         isLoading={feed.isLoading}
-        onPressIssue={() =>
-          setDetailNotice('Issue detail view, reactions, and timeline arrive in TASK-018.')
+        onPressIssue={(issue) =>
+          router.push({ pathname: '/issues/[id]', params: { id: issue.id } })
         }
       />
     </View>

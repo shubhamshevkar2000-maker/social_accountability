@@ -83,7 +83,7 @@ flowchart LR
 - [x] **`TASK-015`** Live camera capture (default), gallery fallback (`capture_source=gallery`), GPS capture with accuracy check (> 100 m retry / manual pin fallback), and client-side JPEG compression (<= 1600 px, ~300 KB target, <= 2 MB hard cap) (`FR-002`–`005`).
 - [x] **`TASK-016`** End-to-end publish flow (`sign -> PUT -> POST /issues`), optimistic "AI Checking" feed card, in-memory draft retry with idempotency (`FR-007`, `FR-008`).
 - [x] **`TASK-017`** Nearby Feed (radius 0.5–10 km, category filter, sort modes, cursor infinite scroll) and interactive Map View (`FR-009`, `FR-010`).
-- [ ] **`TASK-018`** Issue Detail screen (photos/blurred placeholders, mini map, factual timeline, reactions, one-time appeal UI), My Reports tab, and Profile/Delete Account (`FR-011`–`014`, `FR-025`, `API-032`).
+- [x] **`TASK-018`** Issue Detail screen (photos/blurred placeholders, mini map, factual timeline, reactions, one-time appeal UI), My Reports tab, and Profile/Delete Account (`FR-011`–`014`, `FR-025`, `API-032`).
 - [ ] **`TASK-019`** Expo Push notification registration, foreground/background handling, and deep linking to `/issue/[id]` (`FR-017`).
 - [ ] **GATE 2:** Real Android phone captures photo -> publishes -> appears in feed in < 1 s after upload -> airplane-mode retry creates exactly one issue.
 

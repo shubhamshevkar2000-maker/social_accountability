@@ -11,7 +11,7 @@ export interface IssueCardItemProps {
   testID?: string;
 }
 
-const VERIFICATION_LABELS: Record<
+export const VERIFICATION_LABELS: Record<
   VerificationStatus,
   { label: string; bg: string; text: string }
 > = {
@@ -33,7 +33,7 @@ const VERIFICATION_LABELS: Record<
   manual_review: { label: 'Manual review', bg: 'bg-orange-100', text: 'text-orange-900' },
 };
 
-const STATUS_LABELS: Record<IssueStatus, { label: string; bg: string; text: string }> = {
+export const STATUS_LABELS: Record<IssueStatus, { label: string; bg: string; text: string }> = {
   open: { label: 'Open', bg: 'bg-slate-100', text: 'text-slate-700' },
   acknowledged: { label: 'Acknowledged', bg: 'bg-blue-100', text: 'text-blue-900' },
   assigned: { label: 'Assigned', bg: 'bg-indigo-100', text: 'text-indigo-900' },
@@ -49,7 +49,7 @@ const STATUS_LABELS: Record<IssueStatus, { label: string; bg: string; text: stri
   merged: { label: 'Merged', bg: 'bg-slate-200', text: 'text-slate-700' },
 };
 
-const PLACEHOLDER_LABELS: Record<MediaPlaceholder, string> = {
+export const PLACEHOLDER_LABELS: Record<MediaPlaceholder, string> = {
   pending: 'Photo pending verification',
   pii: 'Hidden for privacy',
   hidden: 'Unavailable',

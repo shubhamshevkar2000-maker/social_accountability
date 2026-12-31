@@ -1,6 +1,13 @@
 export { FeedControls } from './FeedControls';
 export type { FeedControlsProps } from './FeedControls';
-export { IssueCardItem, formatDistance, formatRelativeAge } from './IssueCardItem';
+export {
+  IssueCardItem,
+  PLACEHOLDER_LABELS,
+  STATUS_LABELS,
+  VERIFICATION_LABELS,
+  formatDistance,
+  formatRelativeAge,
+} from './IssueCardItem';
 export type { IssueCardItemProps } from './IssueCardItem';
 export { IssuesMapView } from './IssuesMapView';
 export type { IssuesMapViewProps } from './IssuesMapView';

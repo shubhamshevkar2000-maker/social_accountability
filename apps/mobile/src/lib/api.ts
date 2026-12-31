@@ -1,13 +1,18 @@
 import {
   ApiError,
+  AppealReq,
   CreateIssueReq,
   IssueCardPage,
   IssueDetail,
   MeRes,
   NearbyQuery,
   PatchMeReq,
+  ReactionBody,
+  ReactionCountsRes,
+  ReactionType,
   SignUploadReq,
   SignUploadRes,
+  TimelineEntry,
 } from '@civicpulse/shared';
 import { File } from 'expo-file-system';
 import { getPublicConfig, normalizeApiBaseUrl } from './env';
@@ -112,6 +117,20 @@ export interface CivicPulseApiClient {
   getNearbyIssues(query: NearbyQuery, accessToken?: string | null): Promise<IssueCardPage>;
   getMyIssues(params?: MyIssuesParams, accessToken?: string | null): Promise<IssueCardPage>;
   locateWard(lat: number, lng: number): Promise<WardLocateRes>;
+  getIssueDetail(id: string, accessToken?: string | null): Promise<IssueDetail>;
+  getIssueTimeline(id: string, accessToken?: string | null): Promise<TimelineEntry[]>;
+  putReaction(
+    id: string,
+    type: ReactionType,
+    body: ReactionBody,
+    accessToken?: string | null,
+  ): Promise<ReactionCountsRes>;
+  deleteReaction(
+    id: string,
+    type: ReactionType,
+    accessToken?: string | null,
+  ): Promise<ReactionCountsRes>;
+  appealIssue(id: string, body: AppealReq, accessToken?: string | null): Promise<IssueDetail>;
 }
 
 function isLoopbackHost(hostname: string): boolean {
@@ -467,6 +486,85 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
         parseWardLocateRes,
         null,
       );
+    },
+
+    async getIssueDetail(id: string, accessToken?: string | null): Promise<IssueDetail> {
+      const detail = await request(
+        `/issues/${encodeURIComponent(id)}`,
+        { method: 'GET' },
+        (json) => IssueDetail.parse(json),
+        accessToken,
+      );
+      return rewriteIssueDetailMediaUrls(detail, resolveSupabaseUrl(), options.isDev);
+    },
+
+    getIssueTimeline(id: string, accessToken?: string | null): Promise<TimelineEntry[]> {
+      return request(
+        `/issues/${encodeURIComponent(id)}/timeline`,
+        { method: 'GET' },
+        (json) => {
+          if (typeof json !== 'object' || json === null || !('items' in json)) {
+            throw new Error('Invalid timeline response');
+          }
+          const rawItems = (json as { items: unknown }).items;
+          if (!Array.isArray(rawItems)) {
+            throw new Error('Invalid timeline items array');
+          }
+          return rawItems.map((entry) => TimelineEntry.parse(entry));
+        },
+        accessToken,
+      );
+    },
+
+    putReaction(
+      id: string,
+      type: ReactionType,
+      body: ReactionBody,
+      accessToken?: string | null,
+    ): Promise<ReactionCountsRes> {
+      const validatedType = ReactionType.parse(type);
+      const validatedBody = ReactionBody.parse(body);
+      return request(
+        `/issues/${encodeURIComponent(id)}/reactions/${validatedType}`,
+        {
+          method: 'PUT',
+          body: JSON.stringify(validatedBody),
+        },
+        (json) => ReactionCountsRes.parse(json),
+        accessToken,
+      );
+    },
+
+    deleteReaction(
+      id: string,
+      type: ReactionType,
+      accessToken?: string | null,
+    ): Promise<ReactionCountsRes> {
+      const validatedType = ReactionType.parse(type);
+      return request(
+        `/issues/${encodeURIComponent(id)}/reactions/${validatedType}`,
+        { method: 'DELETE' },
+        (json) => ReactionCountsRes.parse(json),
+        accessToken,
+      );
+    },
+
+    async appealIssue(
+      id: string,
+      body: AppealReq,
+      accessToken?: string | null,
+    ): Promise<IssueDetail> {
+      const validatedBody = AppealReq.parse(body);
+      const detail = await request(
+        `/issues/${encodeURIComponent(id)}/appeal`,
+        {
+          method: 'POST',
+          body: JSON.stringify(validatedBody),
+        },
+        (json) => IssueDetail.parse(json),
+        accessToken,
+      );
+      return rewriteIssueDetailMediaUrls(detail, resolveSupabaseUrl(), options.isDev);
     },
   };
 }
