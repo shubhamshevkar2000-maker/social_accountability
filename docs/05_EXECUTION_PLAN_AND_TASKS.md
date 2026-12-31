@@ -30,8 +30,8 @@ Do tasks in order. Check the box only when the Done test passes. Stop at each ga
 **Gate 1:** API integration tests pass.
 
 ## Milestone 2: Citizen mobile [v1.0-MVP]
-- [ ] **TASK-014** Expo app, NativeWind, router, auth, onboarding (18+ / DPDP consent via `API-003`). Files: `apps/mobile/app/**`, `src/lib/{supabase,api}.ts`. Refs: FR-001, API-003. Done: sign-in and consent capture on a real Android phone.
-- [ ] **TASK-015** Camera, location, compression. Files: `src/features/report/**`. Refs: FR-002–005. Done: 5 MB photo ≤ 2 MB (~300 KB typical); GPS sent; gallery flagged.
+- [x] **TASK-014** Expo app, NativeWind, router, auth, onboarding (18+ / DPDP consent via `API-003`). Files: `apps/mobile/app/**`, `src/lib/{supabase,api}.ts`. Refs: FR-001, API-003. Done: sign-in and consent capture on a real Android phone.
+- [x] **TASK-015** Camera, location, compression. Files: `src/features/report/**`. Refs: FR-002–005. Done: 5 MB photo ≤ 2 MB (~300 KB typical); GPS sent; gallery flagged.
 - [ ] **TASK-016** Publish flow, optimistic UI, retry. Files: `src/features/report/publish.ts`. Refs: API-005/006, FR-007, FR-008. Done: airplane-mode retry creates one issue.
 - [ ] **TASK-017** Feed and map. Files: `app/(tabs)/{index,map}.tsx`. Refs: API-007, FR-009, FR-010. Done: filters and pagination work.
 - [ ] **TASK-018** Detail, reactions, My Reports (incl. one-time appeal), profile. Files: `app/issue/[id].tsx`, `app/(tabs)/{mine,profile}.tsx`. Refs: API-004, 008–012, 032, FR-011–014, FR-025. Done: realtime badge update and appeal submission work.

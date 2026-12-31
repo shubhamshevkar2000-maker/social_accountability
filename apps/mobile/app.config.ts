@@ -14,7 +14,32 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'com.civicpulse.app',
   },
-  plugins: ['expo-router', 'expo-secure-store', 'expo-web-browser'],
+  plugins: [
+    'expo-router',
+    'expo-secure-store',
+    'expo-web-browser',
+    [
+      'expo-camera',
+      {
+        cameraPermission:
+          'CivicPulse uses your camera only when you capture a photo of a civic issue to report.',
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'CivicPulse accesses your photo library only when you choose an existing issue photo to upload.',
+      },
+    ],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'CivicPulse uses your location while reporting to pin the civic issue on the ward map.',
+      },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
   },

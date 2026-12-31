@@ -13,6 +13,40 @@ jest.mock('expo-auth-session', () => ({
   makeRedirectUri: jest.fn(() => 'civicpulse://auth/callback'),
 }));
 
+jest.mock('expo-camera', () => ({
+  CameraView: () => null,
+  useCameraPermissions: jest.fn(() => [
+    { granted: false, canAskAgain: true, status: 'denied', expires: 'never' },
+    jest.fn(async () => ({ granted: false, canAskAgain: false, status: 'denied' })),
+  ]),
+}));
+
+jest.mock('expo-image-picker', () => ({
+  PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
+  requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: [] })),
+}));
+
+jest.mock('expo-image-manipulator', () => ({
+  SaveFormat: { JPEG: 'jpeg', PNG: 'png', WEBP: 'webp' },
+  ImageManipulator: {
+    manipulate: jest.fn(),
+  },
+}));
+
+jest.mock('expo-file-system', () => ({
+  File: jest.fn().mockImplementation((uri: string) => ({ uri, size: 0 })),
+}));
+
+jest.mock('expo-location', () => ({
+  Accuracy: { High: 4, Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
+  getCurrentPositionAsync: jest.fn(async () => ({
+    coords: { latitude: 19.077, longitude: 72.998, accuracy: 18 },
+    timestamp: Date.parse('2026-12-30T10:00:00.000Z'),
+  })),
+}));
+
 jest.mock('expo-router', () => ({
   router: {
     push: jest.fn(),
