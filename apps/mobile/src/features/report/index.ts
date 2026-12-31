@@ -15,6 +15,7 @@ export {
   captureGpsLocation,
   parseCoordinateInput,
 } from './location';
+export type { LocationCaptureResult } from './location';
 export { ReportComposer } from './ReportComposer';
 export type { ReportComposerProps, ReportStep } from './ReportComposer';
 export {

@@ -51,11 +51,16 @@ jest.mock('expo-file-system', () => ({
 
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4, Balanced: 3 },
+  PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
   getCurrentPositionAsync: jest.fn(async () => ({
     coords: { latitude: 19.077, longitude: 72.998, accuracy: 18 },
     timestamp: Date.parse('2026-12-30T10:00:00.000Z'),
   })),
+}));
+
+jest.mock('react-native-webview', () => ({
+  WebView: () => null,
 }));
 
 jest.mock('expo-router', () => ({

@@ -103,6 +103,9 @@ function createMockApi(overrides: Partial<CivicPulseApiClient> = {}): CivicPulse
     signUpload: jest.fn(async () => MOCK_SIGNED_UPLOAD),
     uploadImageToSignedUrl: jest.fn(async () => undefined),
     createIssue: jest.fn(async () => MOCK_CREATED_ISSUE),
+    getNearbyIssues: jest.fn(async () => ({ items: [], nextCursor: null })),
+    getMyIssues: jest.fn(async () => ({ items: [], nextCursor: null })),
+    locateWard: jest.fn(async () => ({ ward: null })),
     ...overrides,
   };
 }

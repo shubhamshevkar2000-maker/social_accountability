@@ -19,4 +19,8 @@ export const queryKeys = {
     mine: () => ['issues', 'mine'] as const,
     detail: (id: string) => ['issues', 'detail', id] as const,
   },
+  wards: {
+    locate: (lat: number, lng: number) =>
+      ['wards', 'locate', lat.toFixed(4), lng.toFixed(4)] as const,
+  },
 } as const;

@@ -1,6 +1,7 @@
 import {
   ApiClientError,
   createApiClient,
+  rewriteLocalDevMediaUrl,
   rewriteLocalDevUploadUrl,
 } from '../src/lib/api';
 import { normalizeApiBaseUrl } from '../src/lib/env';
@@ -315,5 +316,109 @@ describe('mobile API client', () => {
       code: 'RATE_LIMITED',
       retryAfterSeconds: 120,
     });
+  });
+
+  it('fetches nearby issues, my issues, ward locate, and rewrites loopback media URLs in __DEV__', async () => {
+    const rawThumb =
+      'http://127.0.0.1:54321/storage/v1/object/sign/issue-media-private/blur/a.jpg?token=rtok';
+    const cardPage = {
+      items: [
+        {
+          id: '66666666-6666-4666-8666-666666666666',
+          category: 'pothole',
+          summary: 'Deep pothole near bus stop',
+          thumbnailUrl: rawThumb,
+          location: { lat: 19.077, lng: 72.998 },
+          distanceM: 250,
+          verificationStatus: 'ai_verified',
+          status: 'open',
+          severity: 3,
+          confirmationCount: 2,
+          affectedCount: 1,
+          fromGallery: false,
+          createdAt: '2026-12-31T04:00:00.000Z',
+        },
+      ],
+      nextCursor: 'cursor-page-2',
+    };
+
+    const fetchMock = jest
+      .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(cardPage), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(cardPage), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(cardPage), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ward: { id: 'w-1', name: 'VASHI-PILOT' } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+
+    const client = createApiClient({
+      baseUrl: 'http://10.29.182.203:3001/api/v1',
+      supabaseUrl: 'http://10.29.182.203:54321',
+      getAccessToken: () => null,
+      fetchImpl: fetchMock,
+      isDev: true,
+    });
+
+    // Signed-out nearby call (no Authorization header)
+    const nearbyAnon = await client.getNearbyIssues(
+      { lat: 19.077, lng: 72.998, radiusM: 3000, sort: 'priority', category: 'pothole', limit: 20 },
+      null,
+    );
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'http://10.29.182.203:3001/api/v1/issues/nearby?lat=19.077&lng=72.998&radiusM=3000&sort=priority&limit=20&category=pothole',
+    );
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('Authorization')).toBeNull();
+    expect(nearbyAnon.items[0]?.thumbnailUrl).toBe(
+      'http://10.29.182.203:54321/storage/v1/object/sign/issue-media-private/blur/a.jpg?token=rtok',
+    );
+
+    // Signed-in nearby call attaches Bearer token
+    await client.getNearbyIssues(
+      { lat: 19.077, lng: 72.998, radiusM: 3000, sort: 'recent', limit: 20, cursor: 'cursor-page-2' },
+      'user-jwt',
+    );
+    expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer user-jwt',
+    );
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain('cursor=cursor-page-2');
+
+    // My reports call
+    const mine = await client.getMyIssues({ cursor: 'c1', limit: 10 }, 'user-jwt');
+    expect(fetchMock.mock.calls[2]?.[0]).toBe(
+      'http://10.29.182.203:3001/api/v1/me/issues?cursor=c1&limit=10',
+    );
+    expect(mine.items[0]?.thumbnailUrl).toBe(
+      'http://10.29.182.203:54321/storage/v1/object/sign/issue-media-private/blur/a.jpg?token=rtok',
+    );
+
+    // Ward locate call
+    const located = await client.locateWard(19.077, 72.998);
+    expect(located.ward).toEqual({ id: 'w-1', name: 'VASHI-PILOT' });
+    expect(fetchMock.mock.calls[3]?.[0]).toBe(
+      'http://10.29.182.203:3001/api/v1/wards/locate?lat=19.077&lng=72.998',
+    );
+
+    // Production URLs are untouched even in __DEV__, and loopback is untouched when isDev=false.
+    const prodUrl = 'https://proj.supabase.co/storage/v1/object/public/issue-media-public/a.jpg';
+    expect(rewriteLocalDevMediaUrl(prodUrl, 'http://10.29.182.203:54321', true)).toBe(prodUrl);
+    expect(rewriteLocalDevMediaUrl(rawThumb, 'http://10.29.182.203:54321', false)).toBe(rawThumb);
   });
 });

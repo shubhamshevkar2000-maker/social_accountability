@@ -1,14 +1,49 @@
 import {
   ApiError,
   CreateIssueReq,
+  IssueCardPage,
   IssueDetail,
   MeRes,
+  NearbyQuery,
   PatchMeReq,
   SignUploadReq,
   SignUploadRes,
 } from '@civicpulse/shared';
 import { File } from 'expo-file-system';
 import { getPublicConfig, normalizeApiBaseUrl } from './env';
+
+/** Response shape for API-018 GET /api/v1/wards/locate. */
+export interface WardLocateRes {
+  ward: {
+    id: string;
+    name: string;
+  } | null;
+}
+
+function parseWardLocateRes(json: unknown): WardLocateRes {
+  if (typeof json !== 'object' || json === null || !('ward' in json)) {
+    throw new Error('Invalid ward locate response');
+  }
+  const ward = (json as { ward: unknown }).ward;
+  if (ward === null) {
+    return { ward: null };
+  }
+  if (
+    typeof ward === 'object' &&
+    'id' in ward &&
+    'name' in ward &&
+    typeof (ward as { id: unknown }).id === 'string' &&
+    typeof (ward as { name: unknown }).name === 'string'
+  ) {
+    return {
+      ward: {
+        id: (ward as { id: string }).id,
+        name: (ward as { name: string }).name,
+      },
+    };
+  }
+  throw new Error('Invalid ward object in locate response');
+}
 
 /** Typed error thrown when the CivicPulse API or signed upload fails. */
 export class ApiClientError extends Error {
@@ -54,6 +89,11 @@ export interface UploadImageOptions {
   timeoutMs?: number;
 }
 
+export interface MyIssuesParams {
+  cursor?: string;
+  limit?: number;
+}
+
 export interface CivicPulseApiClient {
   getMe(accessToken?: string | null): Promise<MeRes>;
   patchMe(payload: PatchMeReq, accessToken?: string | null): Promise<MeRes>;
@@ -69,6 +109,9 @@ export interface CivicPulseApiClient {
     idempotencyKey: string,
     accessToken?: string | null,
   ): Promise<IssueDetail>;
+  getNearbyIssues(query: NearbyQuery, accessToken?: string | null): Promise<IssueCardPage>;
+  getMyIssues(params?: MyIssuesParams, accessToken?: string | null): Promise<IssueCardPage>;
+  locateWard(lat: number, lng: number): Promise<WardLocateRes>;
 }
 
 function isLoopbackHost(hostname: string): boolean {
@@ -91,20 +134,20 @@ function parseRetryAfterSeconds(headerValue: string | null): number | null {
 }
 
 /**
- * Local Wi-Fi dev safeguard: when running in `__DEV__`, if Supabase returns a signed URL pointing
- * at `127.0.0.1`/`localhost` while `EXPO_PUBLIC_SUPABASE_URL` uses a LAN IP (e.g. `10.x.x.x`),
- * rewrite only the origin so direct phone uploads succeed without touching production URLs.
+ * Local Wi-Fi/hotspot dev safeguard: when running in `__DEV__`, if a Supabase Storage URL points
+ * at `127.0.0.1`/`localhost` while `EXPO_PUBLIC_SUPABASE_URL` uses a LAN/hotspot IP, rewrite
+ * only the origin so direct phone uploads and thumbnails work without altering production URLs.
  */
-export function rewriteLocalDevUploadUrl(
-  signedUrl: string,
+export function rewriteLocalDevMediaUrl(
+  url: string,
   publicSupabaseUrl: string,
   isDev: boolean = typeof __DEV__ !== 'undefined' && __DEV__,
 ): string {
   if (!isDev || !publicSupabaseUrl) {
-    return signedUrl;
+    return url;
   }
   try {
-    const target = new URL(signedUrl);
+    const target = new URL(url);
     const configured = new URL(publicSupabaseUrl);
     if (isLoopbackHost(target.hostname) && !isLoopbackHost(configured.hostname)) {
       target.protocol = configured.protocol;
@@ -112,10 +155,46 @@ export function rewriteLocalDevUploadUrl(
       target.port = configured.port;
       return target.toString();
     }
-    return signedUrl;
+    return url;
   } catch {
-    return signedUrl;
+    return url;
   }
+}
+
+/** Backwards-compatible alias for `rewriteLocalDevMediaUrl`. */
+export const rewriteLocalDevUploadUrl = rewriteLocalDevMediaUrl;
+
+function rewriteIssuePageMediaUrls(
+  page: IssueCardPage,
+  publicSupabaseUrl: string,
+  isDev?: boolean,
+): IssueCardPage {
+  return {
+    ...page,
+    items: page.items.map((item) => ({
+      ...item,
+      thumbnailUrl: item.thumbnailUrl
+        ? rewriteLocalDevMediaUrl(item.thumbnailUrl, publicSupabaseUrl, isDev)
+        : null,
+    })),
+  };
+}
+
+function rewriteIssueDetailMediaUrls(
+  issue: IssueDetail,
+  publicSupabaseUrl: string,
+  isDev?: boolean,
+): IssueDetail {
+  return {
+    ...issue,
+    thumbnailUrl: issue.thumbnailUrl
+      ? rewriteLocalDevMediaUrl(issue.thumbnailUrl, publicSupabaseUrl, isDev)
+      : null,
+    media: issue.media.map((m) => ({
+      ...m,
+      url: m.url ? rewriteLocalDevMediaUrl(m.url, publicSupabaseUrl, isDev) : null,
+    })),
+  };
 }
 
 async function defaultReadFileBytes(fileUri: string): Promise<ArrayBuffer> {
@@ -128,6 +207,10 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
   const readFileBytes = options.readFileBytes ?? defaultReadFileBytes;
   const timeoutMs = options.timeoutMs ?? DEFAULT_API_TIMEOUT_MS;
   const defaultUploadTimeoutMs = options.uploadTimeoutMs ?? DEFAULT_UPLOAD_TIMEOUT_MS;
+
+  function resolveSupabaseUrl(): string {
+    return options.supabaseUrl ?? getPublicConfig().supabaseUrl;
+  }
 
   async function request<T>(
     path: string,
@@ -250,8 +333,7 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
       contentType: 'image/jpeg',
       uploadOptions?: UploadImageOptions,
     ): Promise<void> {
-      const supabaseUrl = options.supabaseUrl ?? getPublicConfig().supabaseUrl;
-      const targetUrl = rewriteLocalDevUploadUrl(signedUrl, supabaseUrl, options.isDev);
+      const targetUrl = rewriteLocalDevMediaUrl(signedUrl, resolveSupabaseUrl(), options.isDev);
       const effectiveTimeoutMs = uploadOptions?.timeoutMs ?? defaultUploadTimeoutMs;
       const bytes = await readFileBytes(fileUri);
 
@@ -305,13 +387,13 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
       }
     },
 
-    createIssue(
+    async createIssue(
       payload: CreateIssueReq,
       idempotencyKey: string,
       accessToken?: string | null,
     ): Promise<IssueDetail> {
       const validated = CreateIssueReq.parse(payload);
-      return request(
+      const issue = await request(
         '/issues',
         {
           method: 'POST',
@@ -322,6 +404,68 @@ export function createApiClient(options: ApiClientOptions): CivicPulseApiClient 
         },
         (json) => IssueDetail.parse(json),
         accessToken,
+      );
+      return rewriteIssueDetailMediaUrls(issue, resolveSupabaseUrl(), options.isDev);
+    },
+
+    async getNearbyIssues(
+      query: NearbyQuery,
+      accessToken?: string | null,
+    ): Promise<IssueCardPage> {
+      const validated = NearbyQuery.parse(query);
+      const params = new URLSearchParams({
+        lat: String(validated.lat),
+        lng: String(validated.lng),
+        radiusM: String(validated.radiusM),
+        sort: validated.sort,
+        limit: String(validated.limit),
+      });
+      if (validated.category) {
+        params.set('category', validated.category);
+      }
+      if (validated.cursor) {
+        params.set('cursor', validated.cursor);
+      }
+      const page = await request(
+        `/issues/nearby?${params.toString()}`,
+        { method: 'GET' },
+        (json) => IssueCardPage.parse(json),
+        accessToken,
+      );
+      return rewriteIssuePageMediaUrls(page, resolveSupabaseUrl(), options.isDev);
+    },
+
+    async getMyIssues(
+      params: MyIssuesParams = {},
+      accessToken?: string | null,
+    ): Promise<IssueCardPage> {
+      const qs = new URLSearchParams();
+      if (params.cursor) {
+        qs.set('cursor', params.cursor);
+      }
+      if (params.limit !== undefined) {
+        qs.set('limit', String(params.limit));
+      }
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      const page = await request(
+        `/me/issues${suffix}`,
+        { method: 'GET' },
+        (json) => IssueCardPage.parse(json),
+        accessToken,
+      );
+      return rewriteIssuePageMediaUrls(page, resolveSupabaseUrl(), options.isDev);
+    },
+
+    locateWard(lat: number, lng: number): Promise<WardLocateRes> {
+      const qs = new URLSearchParams({
+        lat: String(lat),
+        lng: String(lng),
+      });
+      return request(
+        `/wards/locate?${qs.toString()}`,
+        { method: 'GET' },
+        parseWardLocateRes,
+        null,
       );
     },
   };
