@@ -1,9 +1,9 @@
 ---
 doc_id: DOC-06
-version: 1.0.6-draft
+version: 1.0.7-draft
 status: draft
 target_release: v1.0-MVP
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_docs: [DOC-00, DOC-05]
 ---
 # Changelog and Versioning
@@ -32,6 +32,10 @@ related_docs: [DOC-00, DOC-05]
 Prompt for the agent: "Apply IDEA-xxx for vX.Y following docs/06 §3. Change docs only, then show me the diff."
 
 ## 4. Changelog
+### v1.0.7-draft (2026-12-31)
+**TASK-022 model ID verification (`docs/04` bumped to `1.0.2-draft`, `docs/06` bumped to `1.0.7-draft`):**
+- Verified `gemini-3.5-flash-lite`, `gemini-3.8-flash`, and `gemini-embedding-2` against Google AI Studio / Gemini API documentation (`gemini-2.5-flash` deprecated). Note: live `pytest -m live` check still pending provisioned `GEMINI_API_KEY`.
+
 ### v1.0.6-draft (2026-12-30)
 **TASK-013 push token schema sync** (`docs/03` and `docs/06` bumped to `1.0.6-draft`):
 - **Push registration DTO (`packages/shared`, `docs/03` §4):** Added `PushPlatform` (`"android" | "ios"`) and `PushTokenReq` (`token` 10–512 chars, `platform`) for `API-017`.

@@ -12,17 +12,19 @@ _TOKEN_PARAM_RE = re.compile(
     r"((?:[?&]|\b)(?:token|key|apikey|password|secret)=)([^&\s]+)",
     re.IGNORECASE,
 )
+_GOOGLE_API_KEY_RE = re.compile(r"AIza[0-9A-Za-z\-_]{10,}")
 
 
 def sanitize_error_message(message: str, max_length: int = 500) -> str:
-    """Redacts URL credentials and token query params before logging or storing errors."""
+    """Redacts URL credentials, token params, and API keys before logging or storing errors."""
     redacted = _CREDENTIAL_URL_RE.sub(r"\1***\3", message)
     redacted = _TOKEN_PARAM_RE.sub(r"\1***", redacted)
+    redacted = _GOOGLE_API_KEY_RE.sub("***", redacted)
     return redacted[:max_length]
 
 
 class WorkerConfig(BaseSettings):
-    """Environment-backed settings (docs/02 §8, docs/04 AI-022/AI-023/AI-024)."""
+    """Environment-backed settings (docs/02 §8, docs/04 AI-001/AI-002/AI-022–024)."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -36,6 +38,12 @@ class WorkerConfig(BaseSettings):
     supabase_service_role_key: SecretStr | None = Field(
         default=None, alias="SUPABASE_SERVICE_ROLE_KEY"
     )
+    gemini_api_key: SecretStr | None = Field(default=None, alias="GEMINI_API_KEY")
+    gemini_model: str = Field(default="gemini-3.5-flash-lite", min_length=1, alias="GEMINI_MODEL")
+    embedding_model: str = Field(
+        default="gemini-embedding-2", min_length=1, alias="EMBEDDING_MODEL"
+    )
+    gemini_timeout_s: float = Field(default=30.0, ge=5.0, le=120.0)
     redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6379"), alias="REDIS_URL")
     arq_poll_delay_s: float = Field(default=2.0, ge=2.0, le=5.0, alias="ARQ_POLL_DELAY_S")
     outbox_poll_interval_s: float = Field(default=2.0, ge=0.5, le=30.0)
@@ -59,6 +67,11 @@ class WorkerConfig(BaseSettings):
             self.supabase_service_role_key.get_secret_value()
             if self.supabase_service_role_key is not None
             else None
+        )
+
+    def get_gemini_api_key(self) -> str | None:
+        return (
+            self.gemini_api_key.get_secret_value() if self.gemini_api_key is not None else None
         )
 
     def get_redis_url(self) -> str:

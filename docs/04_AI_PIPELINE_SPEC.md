@@ -1,9 +1,9 @@
 ---
 doc_id: DOC-04
-version: 1.0.1-draft
+version: 1.0.2-draft
 status: draft
 target_release: v1.0-MVP
-last_updated: 2026-12-29
+last_updated: 2026-12-31
 related_docs: [DOC-02, DOC-03, DOC-05]
 ---
 # AI Pipeline Specification
@@ -13,7 +13,7 @@ related_docs: [DOC-02, DOC-03, DOC-05]
 - **AI-002** `EMBEDDING_MODEL=gemini-embedding-2`, 768 dimensions [v1.1-Pilot].
 - **AI-003** Do not set `temperature`, `top_p` or `top_k`. Check current model docs and prices before changing models, and run §10 plus a labelled set first.
 
-> **Verification required before deployment:** Verify the exact `GEMINI_MODEL` and `EMBEDDING_MODEL` strings against current Google AI Studio documentation during `TASK-022` (and before running `pytest -m live` or deploying to production).
+> **Model ID verification (2026-12-31, `TASK-022`):** Verified against Google AI Studio / Gemini API docs that `gemini-3.5-flash-lite`, `gemini-3.8-flash`, and `gemini-embedding-2` are active model identifiers (`gemini-2.5-flash` deprecated / routed to newer Flash-Lite). Still run `pytest -m live` with a provisioned `GEMINI_API_KEY` before marking `TASK-022` live-verified and before deploying to production.
 
 ## 1. Stage 1: Gatekeeper [v1.0-MVP]
 - **AI-004** Reject if not decodable JPEG, > 2 MB, > 20 MP, or shortest side < 320 px.
