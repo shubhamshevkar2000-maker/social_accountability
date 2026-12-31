@@ -44,6 +44,16 @@ class WorkerConfig(BaseSettings):
         default="gemini-embedding-2", min_length=1, alias="EMBEDDING_MODEL"
     )
     gemini_timeout_s: float = Field(default=30.0, ge=5.0, le=120.0)
+    ai_max_rpm: int = Field(default=15, ge=1, le=10_000, alias="AI_MAX_RPM")
+    ai_daily_budget_usd: float = Field(
+        default=5.0, ge=0.0, le=10_000.0, alias="AI_DAILY_BUDGET_USD"
+    )
+    ai_input_cost_per_million_usd: float = Field(
+        default=0.10, ge=0.0, alias="AI_INPUT_COST_PER_MILLION_USD"
+    )
+    ai_output_cost_per_million_usd: float = Field(
+        default=0.40, ge=0.0, alias="AI_OUTPUT_COST_PER_MILLION_USD"
+    )
     expo_access_token: SecretStr | None = Field(default=None, alias="EXPO_ACCESS_TOKEN")
     redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6379"), alias="REDIS_URL")
     arq_poll_delay_s: float = Field(default=2.0, ge=2.0, le=5.0, alias="ARQ_POLL_DELAY_S")

@@ -13,6 +13,7 @@ APP_MODULES = [
     "app.jobs.sweep",
     "app.main",
     "app.outbox",
+    "app.pipeline",
     "app.schemas",
     "app.stages",
     "app.stages.analyze",

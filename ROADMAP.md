@@ -93,7 +93,7 @@ flowchart LR
 - [x] **`TASK-022`** Stage 2 Vision Analysis: verify active `GEMINI_MODEL` & parameter rules against current Google Gemini docs, implement `CivicAnalysisResult` Pydantic schema (contract-tested against `packages/shared`), hardened `prompts/civic_v1.txt`, and structured output call (`AI-001`, `AI-003`, `AI-009`–`011`).
 - [x] **`TASK-023`** Stage 3 Gating, Routing & Media Publish: confidence/source gating table, reuse `issue.ward_id` for `(ward_id, category) -> department_id` lookup, `contains_pii` blur enforcement, atomic DB update + status log + push outbox (`AI-012`–`016`).
 - [x] **`TASK-024`** Background jobs: Expo Push sender (drop invalid tokens), 30-minute stale `pending_verification -> manual_review` sweeper, and 24-hour orphan upload / 30-day rejected media cleanup (`FR-017`, `AI-024`).
-- [ ] **`TASK-025`** Mandatory 5-case verification suite (`T1` Valid hazard, `T2` Uncertain, `T3` Screen photo, `T4` Blurry zero-LLM, `T5` Prompt injection), token/cost logging, daily budget cap, and retry/backoff tests (`AI-021`–`023`).
+- [x] **`TASK-025`** Mandatory 5-case verification suite (`T1` Valid hazard, `T2` Uncertain, `T3` Screen photo, `T4` Blurry zero-LLM, `T5` Prompt injection), token/cost logging, daily budget cap, and retry/backoff tests (`AI-021`–`023`).
 - [ ] **GATE 3:** Mocked CI tests (`T1`–`T5`) pass + 20 live fixture runs verify in < 20 s p95.
 
 ### Milestone 4: Officer Web Portal (Weeks 6–7)

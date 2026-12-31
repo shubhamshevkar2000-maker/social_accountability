@@ -24,6 +24,16 @@ from app.jobs.sweep import (
     sweep_stale_pending_issues,
 )
 from app.outbox import AsyncpgOutboxRepository, OutboxRepository
+from app.pipeline import (
+    AsyncpgPipelineRepository,
+    DailyBudgetGuard,
+    PipelineRepository,
+    TokenBucketRateLimiter,
+    run_analyze_pipeline,
+)
+from app.stages.analyze import GeminiVisionClient, VisionClient
+from app.stages.decide import AsyncpgDecideRepository, DecideRepository
+from app.stages.gate import AsyncpgPhashLookup, PhashLookup
 from app.storage import StorageClient, SupabaseStorageClient
 
 logger = logging.getLogger(__name__)
@@ -48,10 +58,72 @@ async def analyze_issue_task(
     outbox_id: int,
     payload: dict[str, Any],
 ) -> dict[str, Any]:
-    """ARQ task entrypoint for `analyze_issue` (end-to-end wiring completed in TASK-025)."""
+    """ARQ task entrypoint wiring Stage 1 -> Stage 2 -> Stage 3 (`AI-004`–`024`)."""
     issue_id = payload.get("issueId") or payload.get("issue_id")
-    logger.info("analyze_issue_received outbox_id=%s issue_id=%s", outbox_id, issue_id)
-    return await _acknowledge_stub_task(ctx, outbox_id=outbox_id, job_type="analyze_issue")
+    evidence_id = payload.get("evidenceId") or payload.get("evidence_id")
+    pipeline_repo: PipelineRepository | None = ctx.get("pipeline_repo")
+    decide_repo: DecideRepository | None = ctx.get("decide_repo")
+    storage: StorageClient | None = ctx.get("storage_client")
+    vision_client: VisionClient | None = ctx.get("vision_client")
+    if (
+        pipeline_repo is None
+        or decide_repo is None
+        or storage is None
+        or vision_client is None
+        or not isinstance(issue_id, str)
+    ):
+        logger.info("analyze_issue_received outbox_id=%s issue_id=%s", outbox_id, issue_id)
+        return await _acknowledge_stub_task(ctx, outbox_id=outbox_id, job_type="analyze_issue")
+
+    settings: WorkerConfig = ctx.get("settings") or load_config()
+    phash_lookup: PhashLookup | None = ctx.get("phash_lookup")
+    budget_guard: DailyBudgetGuard | None = ctx.get("budget_guard")
+    rate_limiter: TokenBucketRateLimiter | None = ctx.get("rate_limiter")
+
+    result = await run_analyze_pipeline(
+        issue_id=issue_id,
+        evidence_id=evidence_id if isinstance(evidence_id, str) else None,
+        model_name=settings.gemini_model,
+        storage=storage,
+        pipeline_repo=pipeline_repo,
+        decide_repo=decide_repo,
+        vision_client=vision_client,
+        phash_lookup=phash_lookup,
+        budget_guard=budget_guard,
+        rate_limiter=rate_limiter,
+        timeout_s=settings.gemini_timeout_s,
+        input_cost_per_million_usd=settings.ai_input_cost_per_million_usd,
+        output_cost_per_million_usd=settings.ai_output_cost_per_million_usd,
+    )
+
+    outbox_repo: OutboxRepository | None = ctx.get("outbox_repo")
+    if outbox_repo is not None:
+        if result.status == "manual_review":
+            # AI-023: exhausted or non-retryable failure -> issue manual_review, outbox dead.
+            await outbox_repo.mark_failed_or_retry(
+                outbox_id,
+                result.error or "analysis_failed",
+                attempts=1,
+                max_attempts=1,
+                delay_s=0.0,
+            )
+        else:
+            await outbox_repo.mark_done(outbox_id)
+
+    return {
+        "status": result.status,
+        "outbox_id": outbox_id,
+        "job_type": "analyze_issue",
+        "verificationStatus": (
+            result.verification_status.value if result.verification_status is not None else None
+        ),
+        "stage1Code": result.stage1_code,
+        "wardId": result.ward_id,
+        "departmentId": result.department_id,
+        "publicPath": result.public_path,
+        "blurPath": result.blur_path,
+        "estimatedCostUsd": result.estimated_cost_usd,
+    }
 
 
 async def send_push_task(
@@ -140,6 +212,12 @@ async def on_worker_startup(ctx: dict[str, Any]) -> None:
     settings: WorkerConfig = ctx.get("settings") or load_config()
     ctx["settings"] = settings
     ctx["push_transport"] = ExpoPushTransport(access_token=settings.get_expo_access_token())
+    ctx["budget_guard"] = DailyBudgetGuard(settings.ai_daily_budget_usd)
+    ctx["rate_limiter"] = TokenBucketRateLimiter(settings.ai_max_rpm)
+
+    gemini_key = settings.get_gemini_api_key()
+    if gemini_key:
+        ctx["vision_client"] = GeminiVisionClient(api_key=gemini_key)
 
     supabase_url = settings.get_supabase_url()
     service_role_key = settings.get_supabase_service_role_key()
@@ -157,6 +235,9 @@ async def on_worker_startup(ctx: dict[str, Any]) -> None:
         ctx["push_repo"] = AsyncpgPushRepository(pool)
         ctx["sweep_repo"] = AsyncpgStaleIssueSweeperRepository(pool)
         ctx["cleanup_repo"] = AsyncpgCleanupRepository(pool)
+        ctx["pipeline_repo"] = AsyncpgPipelineRepository(pool)
+        ctx["decide_repo"] = AsyncpgDecideRepository(pool)
+        ctx["phash_lookup"] = AsyncpgPhashLookup(pool)
         logger.info("worker_db_pool_started")
     else:
         logger.warning("worker_started_without_database_url")
@@ -165,7 +246,19 @@ async def on_worker_startup(ctx: dict[str, Any]) -> None:
 async def on_worker_shutdown(ctx: dict[str, Any]) -> None:
     """Closes the Postgres pool cleanly on worker exit."""
     pool = ctx.pop("db_pool", None)
-    for key in ("outbox_repo", "push_repo", "sweep_repo", "cleanup_repo", "storage_client"):
+    for key in (
+        "outbox_repo",
+        "push_repo",
+        "sweep_repo",
+        "cleanup_repo",
+        "pipeline_repo",
+        "decide_repo",
+        "phash_lookup",
+        "vision_client",
+        "budget_guard",
+        "rate_limiter",
+        "storage_client",
+    ):
         ctx.pop(key, None)
     if pool is not None:
         await pool.close()
