@@ -6,6 +6,7 @@ import pytest
 
 APP_MODULES = [
     "app",
+    "app.config",
     "app.main",
     "app.outbox",
     "app.schemas",

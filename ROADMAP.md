@@ -85,10 +85,10 @@ flowchart LR
 - [x] **`TASK-017`** Nearby Feed (radius 0.5–10 km, category filter, sort modes, cursor infinite scroll) and interactive Map View (`FR-009`, `FR-010`).
 - [x] **`TASK-018`** Issue Detail screen (photos/blurred placeholders, mini map, factual timeline, reactions, one-time appeal UI), My Reports tab, and Profile/Delete Account (`FR-011`–`014`, `FR-025`, `API-032`).
 - [x] **`TASK-019`** Expo Push notification registration, foreground/background handling, and deep linking to `/issue/[id]` (`FR-017`).
-- [ ] **GATE 2:** Real Android phone captures photo -> publishes -> appears in feed in < 1 s after upload -> airplane-mode retry creates exactly one issue.
+- [x] **GATE 2:** Real Android phone captures photo -> publishes -> appears in feed in < 1 s after upload -> airplane-mode retry creates exactly one issue.
 
 ### Milestone 3: AI Worker Pipeline (Week 5)
-- [ ] **`TASK-020`** Python FastAPI service, Postgres `FOR UPDATE SKIP LOCKED` outbox relay, ARQ worker with configured `poll_delay`, health endpoint, and recovery test when Redis restarts (`DB-012`, `AI-023`, `AI-024`).
+- [x] **`TASK-020`** Python FastAPI service, Postgres `FOR UPDATE SKIP LOCKED` outbox relay, ARQ worker with configured `poll_delay`, health endpoint, and recovery test when Redis restarts (`DB-012`, `AI-023`, `AI-024`).
 - [ ] **`TASK-021`** Stage 1 Gatekeeper: JPEG decode/size/dimension validation, EXIF orientation & strip, <= 1024 px resize, <= 160 px Gaussian-blurred `blur_path` generation, Laplacian blur (< 60), dark check, 64-bit `pHash` repeat detection (`AI-004`–`008`).
 - [ ] **`TASK-022`** Stage 2 Vision Analysis: verify active `GEMINI_MODEL` & parameter rules against current Google Gemini docs, implement `CivicAnalysisResult` Pydantic schema (contract-tested against `packages/shared`), hardened `prompts/civic_v1.txt`, and structured output call (`AI-001`, `AI-003`, `AI-009`–`011`).
 - [ ] **`TASK-023`** Stage 3 Gating, Routing & Media Publish: confidence/source gating table, reuse `issue.ward_id` for `(ward_id, category) -> department_id` lookup, `contains_pii` blur enforcement, atomic DB update + status log + push outbox (`AI-012`–`016`).
