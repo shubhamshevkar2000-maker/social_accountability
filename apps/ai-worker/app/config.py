@@ -44,6 +44,7 @@ class WorkerConfig(BaseSettings):
         default="gemini-embedding-2", min_length=1, alias="EMBEDDING_MODEL"
     )
     gemini_timeout_s: float = Field(default=30.0, ge=5.0, le=120.0)
+    expo_access_token: SecretStr | None = Field(default=None, alias="EXPO_ACCESS_TOKEN")
     redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6379"), alias="REDIS_URL")
     arq_poll_delay_s: float = Field(default=2.0, ge=2.0, le=5.0, alias="ARQ_POLL_DELAY_S")
     outbox_poll_interval_s: float = Field(default=2.0, ge=0.5, le=30.0)
@@ -72,6 +73,13 @@ class WorkerConfig(BaseSettings):
     def get_gemini_api_key(self) -> str | None:
         return (
             self.gemini_api_key.get_secret_value() if self.gemini_api_key is not None else None
+        )
+
+    def get_expo_access_token(self) -> str | None:
+        return (
+            self.expo_access_token.get_secret_value()
+            if self.expo_access_token is not None
+            else None
         )
 
     def get_redis_url(self) -> str:

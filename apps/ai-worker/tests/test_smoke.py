@@ -7,6 +7,10 @@ import pytest
 APP_MODULES = [
     "app",
     "app.config",
+    "app.jobs",
+    "app.jobs.cleanup",
+    "app.jobs.push",
+    "app.jobs.sweep",
     "app.main",
     "app.outbox",
     "app.schemas",
