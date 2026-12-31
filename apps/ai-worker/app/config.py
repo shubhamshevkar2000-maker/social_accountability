@@ -8,7 +8,10 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _CREDENTIAL_URL_RE = re.compile(r"([a-z][a-z0-9+.-]*://[^:\s/]+:)([^@\s/]+)(@)", re.IGNORECASE)
-_TOKEN_PARAM_RE = re.compile(r"([?&](?:token|key|apikey|password|secret)=)([^&\s]+)", re.IGNORECASE)
+_TOKEN_PARAM_RE = re.compile(
+    r"((?:[?&]|\b)(?:token|key|apikey|password|secret)=)([^&\s]+)",
+    re.IGNORECASE,
+)
 
 
 def sanitize_error_message(message: str, max_length: int = 500) -> str:
@@ -29,6 +32,10 @@ class WorkerConfig(BaseSettings):
     )
 
     database_url: SecretStr | None = Field(default=None, alias="DATABASE_URL")
+    supabase_url: str | None = Field(default=None, alias="SUPABASE_URL")
+    supabase_service_role_key: SecretStr | None = Field(
+        default=None, alias="SUPABASE_SERVICE_ROLE_KEY"
+    )
     redis_url: SecretStr = Field(default=SecretStr("redis://127.0.0.1:6379"), alias="REDIS_URL")
     arq_poll_delay_s: float = Field(default=2.0, ge=2.0, le=5.0, alias="ARQ_POLL_DELAY_S")
     outbox_poll_interval_s: float = Field(default=2.0, ge=0.5, le=30.0)
@@ -43,6 +50,16 @@ class WorkerConfig(BaseSettings):
 
     def get_database_url(self) -> str | None:
         return self.database_url.get_secret_value() if self.database_url is not None else None
+
+    def get_supabase_url(self) -> str | None:
+        return self.supabase_url.rstrip("/") if self.supabase_url else None
+
+    def get_supabase_service_role_key(self) -> str | None:
+        return (
+            self.supabase_service_role_key.get_secret_value()
+            if self.supabase_service_role_key is not None
+            else None
+        )
 
     def get_redis_url(self) -> str:
         return self.redis_url.get_secret_value()

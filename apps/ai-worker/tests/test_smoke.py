@@ -11,6 +11,8 @@ APP_MODULES = [
     "app.outbox",
     "app.schemas",
     "app.stages",
+    "app.stages.gate",
+    "app.storage",
     "app.worker",
 ]
 
