@@ -13,6 +13,17 @@ jest.mock('expo-auth-session', () => ({
   makeRedirectUri: jest.fn(() => 'civicpulse://auth/callback'),
 }));
 
+jest.mock('expo-crypto', () => {
+  let seq = 0;
+  return {
+    randomUUID: jest.fn(() => {
+      seq += 1;
+      const suffix = String(seq).padStart(12, '0');
+      return `00000000-0000-4000-8000-${suffix}`;
+    }),
+  };
+});
+
 jest.mock('expo-camera', () => ({
   CameraView: () => null,
   useCameraPermissions: jest.fn(() => [

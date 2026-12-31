@@ -17,5 +17,16 @@ export {
 } from './location';
 export { ReportComposer } from './ReportComposer';
 export type { ReportComposerProps, ReportStep } from './ReportComposer';
+export {
+  PUBLISH_STATUS_LABELS,
+  buildOptimisticCard,
+  issueDetailToCard,
+  usePublishIssue,
+} from './usePublishIssue';
+export type {
+  PublishIssueResult,
+  PublishStatus,
+  UsePublishIssueOptions,
+} from './usePublishIssue';
 export { CATEGORY_LABELS } from './types';
 export type { CapturedLocation, CompressedPhoto, ReportDraft } from './types';

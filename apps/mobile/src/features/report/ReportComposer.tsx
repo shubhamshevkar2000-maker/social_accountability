@@ -34,11 +34,16 @@ import {
   type CompressedPhoto,
   type ReportDraft,
 } from './types';
+import { PUBLISH_STATUS_LABELS, type PublishStatus } from './usePublishIssue';
 
 export type ReportStep = 'capture' | 'preview' | 'details';
 
 export interface ReportComposerProps {
   onSubmitDraft?: (draft: ReportDraft) => void | Promise<void>;
+  publishStatus?: PublishStatus;
+  publishError?: string | null;
+  onRetryPublish?: () => void | Promise<void>;
+  onRetake?: () => void;
   /** Injectable compression helper for testing. */
   compressPhoto?: (source: SourceImageInput) => Promise<CompressedPhoto>;
   /** Injectable GPS capture helper for testing. */
@@ -54,6 +59,10 @@ function formatKb(bytes: number): string {
 
 export function ReportComposer({
   onSubmitDraft,
+  publishStatus = 'idle',
+  publishError = null,
+  onRetryPublish,
+  onRetake,
   compressPhoto = compressReportPhoto,
   captureLocation = captureGpsLocation,
 }: ReportComposerProps) {
@@ -204,6 +213,7 @@ export function ReportComposer({
     setPhotoCapturedAt(null);
     setPhotoError(null);
     setSubmitError(null);
+    onRetake?.();
     setStep('capture');
   };
 
@@ -688,25 +698,53 @@ export function ReportComposer({
           </View>
         </View>
 
-        {submitError ? (
-          <View className="rounded-xl border border-rose-200 bg-rose-50 p-3">
-            <Text className="text-xs text-rose-700">{submitError}</Text>
+        {submitError || publishError ? (
+          <View
+            testID="report-publish-error"
+            className="rounded-xl border border-rose-200 bg-rose-50 p-3"
+          >
+            <Text className="text-xs leading-4 text-rose-700">{submitError ?? publishError}</Text>
+            {publishStatus === 'failed' && onRetryPublish ? (
+              <Pressable
+                accessibilityRole="button"
+                testID="report-retry-publish-button"
+                onPress={() => void onRetryPublish()}
+                className="mt-2.5 self-start rounded-lg bg-rose-700 px-3 py-2"
+              >
+                <Text className="text-xs font-semibold text-white">Retry Publish</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          testID="report-submit-draft-button"
-          disabled={isSubmitting || locationLoading}
-          onPress={() => void handleSubmit()}
-          className="mb-6 items-center rounded-xl bg-emerald-700 px-4 py-4"
-        >
-          {isSubmitting ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Text className="text-sm font-semibold text-white">Review Draft</Text>
-          )}
-        </Pressable>
+        {(() => {
+          const isPublishing =
+            isSubmitting ||
+            publishStatus === 'signing' ||
+            publishStatus === 'uploading' ||
+            publishStatus === 'creating';
+          const progressLabel =
+            publishStatus === 'signing' ||
+            publishStatus === 'uploading' ||
+            publishStatus === 'creating'
+              ? PUBLISH_STATUS_LABELS[publishStatus]
+              : 'Publish Report';
+
+          return (
+            <Pressable
+              accessibilityRole="button"
+              testID="report-submit-draft-button"
+              disabled={isPublishing || locationLoading}
+              onPress={() => void handleSubmit()}
+              className={`mb-6 flex-row items-center justify-center gap-2 rounded-xl px-4 py-4 ${
+                isPublishing || locationLoading ? 'bg-emerald-700/70' : 'bg-emerald-700'
+              }`}
+            >
+              {isPublishing ? <ActivityIndicator color="#ffffff" /> : null}
+              <Text className="text-sm font-semibold text-white">{progressLabel}</Text>
+            </Pressable>
+          );
+        })()}
       </ScrollView>
     </KeyboardAvoidingView>
   );

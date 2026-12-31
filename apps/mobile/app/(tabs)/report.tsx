@@ -1,12 +1,66 @@
-import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SignInPrompt } from '../../src/components/SignInPrompt';
-import { CATEGORY_LABELS, ReportComposer, type ReportDraft } from '../../src/features/report';
+import { ReportComposer, usePublishIssue } from '../../src/features/report';
 import { useAuthStore } from '../../src/stores/auth';
+
+function SignedInReportTab() {
+  const publisher = usePublishIssue();
+
+  if (publisher.status === 'succeeded' && publisher.createdIssue) {
+    const issue = publisher.createdIssue;
+    return (
+      <View className="flex-1 justify-center bg-slate-50 px-6">
+        <View
+          testID="report-published-card"
+          className="rounded-2xl border border-emerald-200 bg-white p-6"
+        >
+          <View className="self-start rounded-full bg-amber-100 px-3 py-1">
+            <Text className="text-xs font-semibold text-amber-900">Pending verification</Text>
+          </View>
+          <Text className="mt-3 text-xl font-bold text-slate-900">Report Submitted</Text>
+          <Text className="mt-2 text-sm leading-5 text-slate-600">
+            Your report is saved and queued for AI Checking. You can track verification progress in
+            My Reports.
+          </Text>
+          <View className="mt-4 gap-1 rounded-xl bg-slate-50 p-3">
+            <Text className="text-xs font-medium text-slate-700">Issue ID</Text>
+            <Text testID="report-published-issue-id" className="text-xs text-slate-600">
+              {issue.id}
+            </Text>
+            {issue.fromGallery ? (
+              <Text className="mt-1 text-xs font-medium text-amber-800">From gallery</Text>
+            ) : null}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            testID="report-another-button"
+            onPress={publisher.reset}
+            className="mt-5 items-center rounded-xl bg-emerald-700 px-4 py-3.5"
+          >
+            <Text className="text-sm font-semibold text-white">Report Another Issue</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <ReportComposer
+      publishStatus={publisher.status}
+      publishError={publisher.error}
+      onSubmitDraft={async (draft) => {
+        await publisher.publish(draft);
+      }}
+      onRetryPublish={async () => {
+        await publisher.retry();
+      }}
+      onRetake={publisher.reset}
+    />
+  );
+}
 
 export default function ReportTabScreen() {
   const session = useAuthStore((s) => s.session);
-  const [stagedDraft, setStagedDraft] = useState<ReportDraft | null>(null);
 
   if (!session) {
     return (
@@ -17,44 +71,5 @@ export default function ReportTabScreen() {
     );
   }
 
-  if (stagedDraft) {
-    return (
-      <View className="flex-1 justify-center bg-slate-50 px-6">
-        <View className="rounded-2xl border border-emerald-200 bg-white p-6">
-          <Text className="text-lg font-bold text-slate-900">Draft Ready</Text>
-          <Text className="mt-2 text-sm leading-5 text-slate-600">
-            Upload and publishing connect to the API in TASK-016. Your compressed photo and
-            location were validated cleanly:
-          </Text>
-          <View className="mt-4 gap-1 rounded-xl bg-slate-50 p-3">
-            <Text className="text-xs text-slate-700">
-              Source: {stagedDraft.captureSource} ({Math.round(stagedDraft.photo.sizeBytes / 1024)}{' '}
-              KB JPEG)
-            </Text>
-            <Text className="text-xs text-slate-700">
-              Location ({stagedDraft.locationSource}): {stagedDraft.location.lat.toFixed(5)},{' '}
-              {stagedDraft.location.lng.toFixed(5)}
-              {stagedDraft.location.accuracyM !== undefined
-                ? ` (±${stagedDraft.location.accuracyM}m)`
-                : ''}
-            </Text>
-            {stagedDraft.categoryHint ? (
-              <Text className="text-xs text-slate-700">
-                Category hint: {CATEGORY_LABELS[stagedDraft.categoryHint]}
-              </Text>
-            ) : null}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setStagedDraft(null)}
-            className="mt-5 items-center rounded-xl bg-emerald-700 px-4 py-3"
-          >
-            <Text className="text-sm font-semibold text-white">Create Another Draft</Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  return <ReportComposer onSubmitDraft={(draft) => setStagedDraft(draft)} />;
+  return <SignedInReportTab />;
 }
