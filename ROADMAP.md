@@ -94,10 +94,10 @@ flowchart LR
 - [x] **`TASK-023`** Stage 3 Gating, Routing & Media Publish: confidence/source gating table, reuse `issue.ward_id` for `(ward_id, category) -> department_id` lookup, `contains_pii` blur enforcement, atomic DB update + status log + push outbox (`AI-012`–`016`).
 - [x] **`TASK-024`** Background jobs: Expo Push sender (drop invalid tokens), 30-minute stale `pending_verification -> manual_review` sweeper, and 24-hour orphan upload / 30-day rejected media cleanup (`FR-017`, `AI-024`).
 - [x] **`TASK-025`** Mandatory 5-case verification suite (`T1` Valid hazard, `T2` Uncertain, `T3` Screen photo, `T4` Blurry zero-LLM, `T5` Prompt injection), token/cost logging, daily budget cap, and retry/backoff tests (`AI-021`–`023`).
-- [ ] **GATE 3:** Mocked CI tests (`T1`–`T5`) pass + 20 live fixture runs verify in < 20 s p95.
+- [x] **GATE 3:** Mocked CI tests (`T1`–`T5`) pass + 20 live fixture runs verify in < 20 s p95.
 
 ### Milestone 4: Officer Web Portal (Weeks 6–7)
-- [ ] **`TASK-026`** Next.js App Router + Tailwind + `shadcn/ui` scaffold, staff-only login guard (rejects citizen accounts), role-aware navigation (`FR-019`).
+- [x] **`TASK-026`** Next.js App Router + Tailwind + `shadcn/ui` scaffold, staff-only login guard (rejects citizen accounts), role-aware navigation (`FR-019`).
 - [ ] **`TASK-027`** Officer Issue Queue (TanStack Table, severity >= 4 pinned at top, ward/dept/status/age filters, Unrouted tab for `dept_head`/`super_admin`) and Issue Detail Drawer with AI-generated badge (`FR-020`, `FR-033`, `API-019`).
 - [ ] **`TASK-028`** Officer lifecycle actions (Acknowledge, Assign, Start Work, Reroute with reason resetting to `open`) and mobile-responsive Resolution Drawer (GPS or manual-with-note After photo) + Playwright E2E test (`FR-021`, `FR-022`, `API-020`–`023`).
 - [ ] **`TASK-029`** Department Analytics (status/category counts, median acknowledge time, ageing buckets via Recharts) and Leaflet GIS Heatmap (`FR-023`, `API-024`, `API-025`).

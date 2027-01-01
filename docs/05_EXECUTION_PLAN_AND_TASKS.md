@@ -48,7 +48,7 @@ Do tasks in order. Check the box only when the Done test passes. Stop at each ga
 **Gate 3:** real photo verified in < 20 s p95 over 20 runs.
 
 ## Milestone 4: Officer web [v1.0-MVP]
-- [ ] **TASK-026** Next.js, officer auth, layout. Files: `apps/web/app/**`. Refs: FR-019, API-002. Done: citizen accounts are refused.
+- [x] **TASK-026** Next.js, officer auth, layout. Files: `apps/web/app/**`. Refs: FR-019, API-002. Done: citizen accounts are refused.
 - [ ] **TASK-027** Queue (incl. unrouted for `dept_head`/`super_admin`) and detail [v1.0-MVP]. Files: `app/(officer)/issues/**`. Refs: API-008, 009, 019, FR-020, FR-033. Done: out-of-scope issue returns 404.
 - [ ] **TASK-028** Actions and mobile-responsive resolution drawer [v1.0-MVP]. Files: `routes/officer.ts`, `components/actions/**`. Refs: API-020–023, FR-021, FR-022. Done: Playwright acknowledge → resolve; supports phone GPS and desktop `locationSource="manual"` with mandatory note (>= 10 chars); reroute clears assignee and resets to `open`.
 - [ ] **TASK-029** Analytics and heatmap [v1.0-MVP]. Files: `app/(officer)/analytics/**`. Refs: API-024/025, FR-023. Done: figures match seeded data.
