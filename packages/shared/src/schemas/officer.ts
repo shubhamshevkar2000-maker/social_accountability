@@ -154,3 +154,55 @@ export const DecisionReq = z.object({
   category: Category.optional(),
 });
 export type DecisionReq = z.infer<typeof DecisionReq>;
+
+const ISO_DATE_OR_DATETIME = z.union([z.iso.datetime(), z.iso.date()]);
+
+/** Query parameters for API-024 /analytics/summary and API-025 /analytics/heatmap (TASK-029). */
+export const AnalyticsQuery = z
+  .object({
+    from: ISO_DATE_OR_DATETIME.optional(),
+    to: ISO_DATE_OR_DATETIME.optional(),
+    wardId: z.uuid().optional(),
+    departmentId: z.uuid().optional(),
+  })
+  .refine(
+    (v) => {
+      if (!v.from || !v.to) return true;
+      return new Date(v.from).getTime() <= new Date(v.to).getTime();
+    },
+    { error: "'from' must be on or before 'to'", path: ['to'] },
+  );
+export type AnalyticsQuery = z.infer<typeof AnalyticsQuery>;
+
+/** Ageing buckets for active (unresolved) issues in API-024. */
+export const AgeingBuckets = z.object({
+  lt24h: z.number().int().nonnegative(),
+  d1to3: z.number().int().nonnegative(),
+  d3to7: z.number().int().nonnegative(),
+  gt7d: z.number().int().nonnegative(),
+});
+export type AgeingBuckets = z.infer<typeof AgeingBuckets>;
+
+/** Response payload for API-024 GET /officer/analytics/summary (docs/03 §4, FR-023). */
+export const AnalyticsSummaryRes = z.object({
+  totalIssues: z.number().int().nonnegative(),
+  byStatus: z.record(IssueStatus, z.number().int().nonnegative()),
+  byCategory: z.record(Category, z.number().int().nonnegative()),
+  medianAckHours: z.number().nonnegative().nullable(),
+  ageing: AgeingBuckets,
+});
+export type AnalyticsSummaryRes = z.infer<typeof AnalyticsSummaryRes>;
+
+/** Weighted spatial coordinate tuple `[lat, lng, weight]` for API-025. */
+export const HeatmapPoint = z.tuple([
+  z.number().min(-90).max(90),
+  z.number().min(-180).max(180),
+  z.number().positive(),
+]);
+export type HeatmapPoint = z.infer<typeof HeatmapPoint>;
+
+/** Response payload for API-025 GET /officer/analytics/heatmap (docs/03 §4, FR-023). */
+export const AnalyticsHeatmapRes = z.object({
+  points: z.array(HeatmapPoint),
+});
+export type AnalyticsHeatmapRes = z.infer<typeof AnalyticsHeatmapRes>;

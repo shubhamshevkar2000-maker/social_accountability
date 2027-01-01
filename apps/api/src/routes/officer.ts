@@ -1,5 +1,6 @@
 import {
   AcknowledgeReq,
+  AnalyticsQuery,
   AssignReq,
   OfficerQueueQuery,
   ResolutionReq,
@@ -9,6 +10,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../plugins/errorHandler.js';
 import type { RbacGuards } from '../plugins/rbac.js';
+import type { AnalyticsService } from '../services/analytics.js';
 import type { OfficerService } from '../services/officer.js';
 
 const IssueIdParams = z.object({
@@ -94,5 +96,37 @@ export function registerOfficerRoutes(app: FastifyInstance, options: OfficerRout
     const { id } = IssueIdParams.parse(request.params);
     const body = ResolutionReq.parse(request.body ?? {});
     return service.resolveIssue(id, user, body);
+  });
+}
+
+export interface AnalyticsRoutesOptions {
+  guards: RbacGuards;
+  service: AnalyticsService;
+}
+
+/** Registers API-024 (GET /officer/analytics/summary) and API-025 (GET /officer/analytics/heatmap). */
+export function registerAnalyticsRoutes(
+  app: FastifyInstance,
+  options: AnalyticsRoutesOptions,
+): void {
+  const { guards, service } = options;
+  const officerGuard = guards.requireRole('ward_officer', 'dept_head', 'super_admin');
+
+  app.get('/officer/analytics/summary', { preHandler: [officerGuard] }, async (request) => {
+    const user = request.authUser;
+    if (!user) {
+      throw AppError.unauthorized('Authentication required', 'UNAUTHORIZED');
+    }
+    const query = AnalyticsQuery.parse(request.query ?? {});
+    return service.getSummary(user, query);
+  });
+
+  app.get('/officer/analytics/heatmap', { preHandler: [officerGuard] }, async (request) => {
+    const user = request.authUser;
+    if (!user) {
+      throw AppError.unauthorized('Authentication required', 'UNAUTHORIZED');
+    }
+    const query = AnalyticsQuery.parse(request.query ?? {});
+    return service.getHeatmap(user, query);
   });
 }

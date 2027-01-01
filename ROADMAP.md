@@ -100,7 +100,7 @@ flowchart LR
 - [x] **`TASK-026`** Next.js App Router + Tailwind + `shadcn/ui` scaffold, staff-only login guard (rejects citizen accounts), role-aware navigation (`FR-019`).
 - [x] **`TASK-027`** Officer Issue Queue (TanStack Table, severity >= 4 pinned at top, ward/dept/status/age filters, Unrouted tab for `dept_head`/`super_admin`) and Issue Detail Drawer with AI-generated badge (`FR-020`, `FR-033`, `API-019`).
 - [x] **`TASK-028`** Officer lifecycle actions (Acknowledge, Assign, Start Work, Reroute with reason resetting to `open`) and mobile-responsive Resolution Drawer (GPS or manual-with-note After photo) + Playwright E2E test (`FR-021`, `FR-022`, `API-020`–`023`).
-- [ ] **`TASK-029`** Department Analytics (status/category counts, median acknowledge time, ageing buckets via Recharts) and Leaflet GIS Heatmap (`FR-023`, `API-024`, `API-025`).
+- [x] **`TASK-029`** Department Analytics (status/category counts, median acknowledge time, ageing buckets via Recharts) and Leaflet GIS Heatmap (`FR-023`, `API-024`, `API-025`).
 - [ ] **`TASK-030`** Moderation Queue (ordered: privacy/abuse -> AI flagged -> incorrect reports -> appealed/stale) and audited decisions (approve, reject, recategorise, hide, restore) (`FR-018`, `API-027`, `API-028`).
 - [ ] **`TASK-031`** Super Admin console: list/invite/suspend staff, manage `(ward_id, department_id)` assignments, and edit routing rules (`FR-024`, `API-029`, `API-030`, `API-033`, `API-034`).
 - [ ] **GATE 4:** Full officer flow (acknowledge -> assign -> in_progress -> resolve with After photo) passes Playwright E2E on desktop and mobile viewport; out-of-scope access returns `404`.

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   AcknowledgeReq,
+  AgeingBuckets,
+  AnalyticsHeatmapRes,
+  AnalyticsQuery,
+  AnalyticsSummaryRes,
   ApiError,
   AppealReq,
   AssignReq,
@@ -12,6 +16,7 @@ import {
   DecisionReq,
   EvidenceKind,
   Geo,
+  HeatmapPoint,
   IssueCard,
   IssueCardPage,
   IssueDetail,
@@ -690,5 +695,66 @@ describe('officer queue and detail schemas (API-019, API-035)', () => {
     expect(OFFICER_ASSIGNABLE_STATUSES).toContain('reopened');
     expect(OFFICER_ASSIGNABLE_STATUSES).not.toContain('resolved');
     expect(OFFICER_START_WORK_STATUSES).toEqual(['acknowledged', 'assigned']);
+  });
+});
+
+describe('analytics schemas (API-024, API-025)', () => {
+  it('validates AnalyticsQuery date ranges and UUID bounds', () => {
+    expect(AnalyticsQuery.parse({})).toEqual({});
+    expect(
+      AnalyticsQuery.parse({
+        from: '2026-12-01',
+        to: '2026-12-31',
+        wardId: UUID_1,
+        departmentId: UUID_2,
+      }),
+    ).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-31',
+      wardId: UUID_1,
+      departmentId: UUID_2,
+    });
+    expect(
+      AnalyticsQuery.safeParse({
+        from: '2026-12-31',
+        to: '2026-12-01',
+      }).success,
+    ).toBe(false);
+    expect(AnalyticsQuery.safeParse({ wardId: 'bad-id' }).success).toBe(false);
+    expect(AnalyticsQuery.safeParse({ from: 'not-a-date' }).success).toBe(false);
+  });
+
+  it('validates AgeingBuckets, AnalyticsSummaryRes, HeatmapPoint, and AnalyticsHeatmapRes', () => {
+    const byStatus = Object.fromEntries(IssueStatus.options.map((s) => [s, 0]));
+    byStatus.open = 3;
+    const byCategory = Object.fromEntries(Category.options.map((c) => [c, 0]));
+    byCategory.pothole = 3;
+
+    expect(
+      AgeingBuckets.parse({ lt24h: 1, d1to3: 1, d3to7: 1, gt7d: 0 }),
+    ).toEqual({ lt24h: 1, d1to3: 1, d3to7: 1, gt7d: 0 });
+    expect(AgeingBuckets.safeParse({ lt24h: -1, d1to3: 0, d3to7: 0, gt7d: 0 }).success).toBe(false);
+
+    const summary = AnalyticsSummaryRes.parse({
+      totalIssues: 3,
+      byStatus,
+      byCategory,
+      medianAckHours: null,
+      ageing: { lt24h: 1, d1to3: 1, d3to7: 1, gt7d: 0 },
+    });
+    expect(summary.medianAckHours).toBeNull();
+    expect(
+      AnalyticsSummaryRes.safeParse({
+        ...summary,
+        medianAckHours: -2,
+      }).success,
+    ).toBe(false);
+
+    expect(HeatmapPoint.parse([19.077, 72.998, 4])).toEqual([19.077, 72.998, 4]);
+    expect(HeatmapPoint.safeParse([95, 72.998, 4]).success).toBe(false);
+    expect(HeatmapPoint.safeParse([19.077, 72.998, 0]).success).toBe(false);
+    expect(
+      AnalyticsHeatmapRes.parse({ points: [[19.077, 72.998, 4]] }).points,
+    ).toHaveLength(1);
   });
 });

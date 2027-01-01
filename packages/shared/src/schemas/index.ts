@@ -25,8 +25,13 @@ export {
 } from './issues.js';
 export {
   AcknowledgeReq,
+  AgeingBuckets,
+  AnalyticsHeatmapRes,
+  AnalyticsQuery,
+  AnalyticsSummaryRes,
   AssignReq,
   DecisionReq,
+  HeatmapPoint,
   OFFICER_ACTIONABLE_VERIFICATION_STATUSES,
   OFFICER_ASSIGNABLE_STATUSES,
   OFFICER_START_WORK_STATUSES,

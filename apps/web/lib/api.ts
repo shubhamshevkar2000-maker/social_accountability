@@ -1,4 +1,6 @@
 import {
+  AnalyticsHeatmapRes,
+  AnalyticsSummaryRes,
   ApiError,
   MeRes,
   OfficerIssueDetail,
@@ -7,6 +9,7 @@ import {
   SignUploadRes,
   TimelineEntry,
   type AcknowledgeReq,
+  type AnalyticsQuery,
   type AssignReq,
   type Category,
   type IssueStatus,
@@ -352,5 +355,44 @@ export function resolveIssue(
     accessToken,
     OfficerIssueDetail,
     { ...options, method: 'POST', body },
+  );
+}
+
+/** Builds URL query string for `API-024` and `API-025` analytics endpoints. */
+export function buildAnalyticsQueryString(params: AnalyticsQuery): string {
+  const qs = new URLSearchParams();
+  if (params.from?.trim()) qs.set('from', params.from.trim());
+  if (params.to?.trim()) qs.set('to', params.to.trim());
+  if (params.wardId?.trim()) qs.set('wardId', params.wardId.trim());
+  if (params.departmentId?.trim()) qs.set('departmentId', params.departmentId.trim());
+  const encoded = qs.toString();
+  return encoded ? `?${encoded}` : '';
+}
+
+/** Calls `API-024 GET /api/v1/officer/analytics/summary`. */
+export function fetchAnalyticsSummary(
+  params: AnalyticsQuery,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<AnalyticsSummaryRes> {
+  return requestJson(
+    `/officer/analytics/summary${buildAnalyticsQueryString(params)}`,
+    accessToken,
+    AnalyticsSummaryRes,
+    options,
+  );
+}
+
+/** Calls `API-025 GET /api/v1/officer/analytics/heatmap`. */
+export function fetchAnalyticsHeatmap(
+  params: AnalyticsQuery,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<AnalyticsHeatmapRes> {
+  return requestJson(
+    `/officer/analytics/heatmap${buildAnalyticsQueryString(params)}`,
+    accessToken,
+    AnalyticsHeatmapRes,
+    options,
   );
 }

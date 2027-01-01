@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-06
-version: 1.0.9-draft
+version: 1.0.10-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2027-01-01
@@ -32,6 +32,9 @@ related_docs: [DOC-00, DOC-05]
 Prompt for the agent: "Apply IDEA-xxx for vX.Y following docs/06 §3. Change docs only, then show me the diff."
 
 ## 4. Changelog
+### v1.0.10-draft (2027-01-01)
+- `docs/03` (`TASK-029`): Specified `AnalyticsQuery`, `AnalyticsSummaryRes`, `AgeingBuckets`, `HeatmapPoint`, and `AnalyticsHeatmapRes` contracts for `API-024` and `API-025` (strict `403` when requested `wardId`/`departmentId` exceeds caller scope).
+
 ### v1.0.9-draft (2027-01-01)
 - `docs/03` (`TASK-028`): Appended `API-036` (`GET /officer/issues/:id/routing-options`) returning active departments and non-PII scoped assignable staff for the Assign/Reroute drawer. Added `AcknowledgeReq`, `OfficerRoutingOptionsRes`, and shared officer transition status constants to `packages/shared`.
 

@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-03
-version: 1.0.9-draft
+version: 1.0.10-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2027-01-01
@@ -427,8 +427,8 @@ Guards: P public, U signed in, S staff in scope (plus `dept_head` within ward sc
 | API-021 | v1.0-MVP | POST /officer/issues/:id/assign | S | AssignReq (reason required when department changes; clears `assigned_to` and resets status to `open`; unrouted `department_id IS NULL` issues allowed for `dept_head` in ward scope / global and `super_admin`) → detail |
 | API-022 | v1.0-MVP | POST /officer/issues/:id/status | S or assignee | StatusReq → detail |
 | API-023 | v1.0-MVP | POST /officer/issues/:id/resolution | S or assigned field_staff [v1.1-Pilot] | ResolutionReq (`capture_source='browser'`, stores `location_source`) → detail |
-| API-024 | v1.0-MVP | GET /officer/analytics/summary | S | `from,to` → `{byStatus, byCategory, medianAckHours, ageing}` |
-| API-025 | v1.0-MVP | GET /officer/analytics/heatmap | S | `from,to` → `{points: [lat,lng,weight][]}` |
+| API-024 | v1.0-MVP | GET /officer/analytics/summary | S | AnalyticsQuery (`from?,to?,wardId?,departmentId?`; out-of-scope filter → 403) → AnalyticsSummaryRes `{totalIssues, byStatus, byCategory, medianAckHours, ageing}` |
+| API-025 | v1.0-MVP | GET /officer/analytics/heatmap | S | AnalyticsQuery (`from?,to?,wardId?,departmentId?`; out-of-scope filter → 403) → AnalyticsHeatmapRes `{points: [lat,lng,weight][]}` |
 | API-026 | v1.1-Pilot | GET /field/tasks | field_staff (own) or S (scope) | cursor → assigned issues |
 | API-027 | v1.0-MVP | GET /moderation/queue | M | cursor → page |
 | API-028 | v1.0-MVP | POST /moderation/issues/:id/decision | M | DecisionReq (reason required for reject) → detail |
