@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AcknowledgeReq,
   ApiError,
   AppealReq,
   AssignReq,
@@ -20,12 +21,16 @@ import {
   MediaPlaceholder,
   ModerationAction,
   NearbyQuery,
+  OFFICER_ACTIONABLE_VERIFICATION_STATUSES,
+  OFFICER_ASSIGNABLE_STATUSES,
+  OFFICER_START_WORK_STATUSES,
   OfficerAgeFilter,
   OfficerIssueDetail,
   OfficerQueueCursorPayload,
   OfficerQueueItem,
   OfficerQueuePage,
   OfficerQueueQuery,
+  OfficerRoutingOptionsRes,
   PatchMeReq,
   PushPlatform,
   PushTokenReq,
@@ -657,5 +662,33 @@ describe('officer queue and detail schemas (API-019, API-035)', () => {
         id: UUID_1,
       }).success,
     ).toBe(false);
+  });
+
+  it('validates AcknowledgeReq, OfficerRoutingOptionsRes, and officer transition constants', () => {
+    expect(AcknowledgeReq.parse({})).toEqual({});
+    expect(AcknowledgeReq.parse({ note: '  Dispatched crew  ' }).note).toBe('Dispatched crew');
+    expect(AcknowledgeReq.safeParse({ note: 'x'.repeat(501) }).success).toBe(false);
+
+    const opts = OfficerRoutingOptionsRes.parse({
+      departments: [{ id: UUID_1, code: 'ROADS', name: 'Roads' }],
+      assignees: [{ id: UUID_2, displayName: 'Ravi', role: 'field_staff' }],
+    });
+    expect(opts.departments).toHaveLength(1);
+    expect(opts.assignees[0]?.role).toBe('field_staff');
+    expect(
+      OfficerRoutingOptionsRes.safeParse({
+        departments: [],
+        assignees: [{ id: UUID_2, displayName: 'Ravi', role: 'invalid' }],
+      }).success,
+    ).toBe(false);
+
+    expect(OFFICER_ACTIONABLE_VERIFICATION_STATUSES).toEqual([
+      'ai_verified',
+      'community_verified',
+      'moderator_verified',
+    ]);
+    expect(OFFICER_ASSIGNABLE_STATUSES).toContain('reopened');
+    expect(OFFICER_ASSIGNABLE_STATUSES).not.toContain('resolved');
+    expect(OFFICER_START_WORK_STATUSES).toEqual(['acknowledged', 'assigned']);
   });
 });

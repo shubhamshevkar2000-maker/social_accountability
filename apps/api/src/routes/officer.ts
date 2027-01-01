@@ -1,4 +1,10 @@
-import { OfficerQueueQuery } from '@civicpulse/shared';
+import {
+  AcknowledgeReq,
+  AssignReq,
+  OfficerQueueQuery,
+  ResolutionReq,
+  StatusReq,
+} from '@civicpulse/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../plugins/errorHandler.js';
@@ -14,10 +20,14 @@ export interface OfficerRoutesOptions {
   service: OfficerService;
 }
 
-/** Registers API-019 (GET /officer/issues) and API-035 (GET /officer/issues/:id). */
+/**
+ * Registers officer queue, detail, routing options, and lifecycle mutation routes:
+ * API-019, API-020, API-021, API-022, API-023, API-035, API-036.
+ */
 export function registerOfficerRoutes(app: FastifyInstance, options: OfficerRoutesOptions): void {
   const { guards, service } = options;
   const officerGuard = guards.requireRole('ward_officer', 'dept_head', 'super_admin');
+  const statusGuard = guards.requireRole('field_staff', 'ward_officer', 'dept_head', 'super_admin');
 
   app.get('/officer/issues', { preHandler: [officerGuard] }, async (request) => {
     const user = request.authUser;
@@ -35,5 +45,54 @@ export function registerOfficerRoutes(app: FastifyInstance, options: OfficerRout
     }
     const { id } = IssueIdParams.parse(request.params);
     return service.getOfficerIssueDetail(id, user);
+  });
+
+  app.get('/officer/issues/:id/routing-options', { preHandler: [officerGuard] }, async (request) => {
+    const user = request.authUser;
+    if (!user) {
+      throw AppError.unauthorized('Authentication required', 'UNAUTHORIZED');
+    }
+    const { id } = IssueIdParams.parse(request.params);
+    return service.getRoutingOptions(id, user);
+  });
+
+  app.post('/officer/issues/:id/acknowledge', { preHandler: [officerGuard] }, async (request) => {
+    const user = request.authUser;
+    if (!user) {
+      throw AppError.unauthorized('Authentication required', 'UNAUTHORIZED');
+    }
+    const { id } = IssueIdParams.parse(request.params);
+    const body = AcknowledgeReq.parse(request.body ?? {});
+    return service.acknowledgeIssue(id, user, body);
+  });
+
+  app.post('/officer/issues/:id/assign', { preHandler: [officerGuard] }, async (request) => {
+    const user = request.authUser;
+    if (!user) {
+      throw AppError.unauthorized('Authentication required', 'UNAUTHORIZED');
+    }
+    const { id } = IssueIdParams.parse(request.params);
+    const body = AssignReq.parse(request.body ?? {});
+    return service.assignOrRerouteIssue(id, user, body);
+  });
+
+  app.post('/officer/issues/:id/status', { preHandler: [statusGuard] }, async (request) => {
+    const user = request.authUser;
+    if (!user) {
+      throw AppError.unauthorized('Authentication required', 'UNAUTHORIZED');
+    }
+    const { id } = IssueIdParams.parse(request.params);
+    const body = StatusReq.parse(request.body ?? {});
+    return service.updateIssueStatus(id, user, body);
+  });
+
+  app.post('/officer/issues/:id/resolution', { preHandler: [officerGuard] }, async (request) => {
+    const user = request.authUser;
+    if (!user) {
+      throw AppError.unauthorized('Authentication required', 'UNAUTHORIZED');
+    }
+    const { id } = IssueIdParams.parse(request.params);
+    const body = ResolutionReq.parse(request.body ?? {});
+    return service.resolveIssue(id, user, body);
   });
 }

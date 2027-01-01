@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { OfficerQueuePage } from '@civicpulse/shared';
+import type {
+  OfficerIssueDetail,
+  OfficerQueuePage,
+  OfficerRoutingOptionsRes,
+} from '@civicpulse/shared';
 import { describe, expect, it } from 'vitest';
 import { createDb } from '../src/db/index.js';
 import type { AuthUser } from '../src/plugins/auth.js';
@@ -77,10 +81,31 @@ describe('API-019 & API-035 RBAC guards (offline)', () => {
           const { AppError } = await import('../src/plugins/errorHandler.js');
           throw AppError.notFound('Issue not found', 'NOT_FOUND');
         },
+        async getRoutingOptions() {
+          const { AppError } = await import('../src/plugins/errorHandler.js');
+          throw AppError.notFound('Issue not found', 'NOT_FOUND');
+        },
+        async acknowledgeIssue() {
+          const { AppError } = await import('../src/plugins/errorHandler.js');
+          throw AppError.notFound('Issue not found', 'NOT_FOUND');
+        },
+        async assignOrRerouteIssue() {
+          const { AppError } = await import('../src/plugins/errorHandler.js');
+          throw AppError.notFound('Issue not found', 'NOT_FOUND');
+        },
+        async updateIssueStatus() {
+          const { AppError } = await import('../src/plugins/errorHandler.js');
+          throw AppError.notFound('Issue not found', 'NOT_FOUND');
+        },
+        async resolveIssue() {
+          const { AppError } = await import('../src/plugins/errorHandler.js');
+          throw AppError.notFound('Issue not found', 'NOT_FOUND');
+        },
       },
     });
 
     try {
+      const sampleId = randomUUID();
       const anon = await app.inject({ method: 'GET', url: '/api/v1/officer/issues' });
       expect(anon.statusCode).toBe(401);
 
@@ -97,6 +122,71 @@ describe('API-019 & API-035 RBAC guards (offline)', () => {
         headers: { authorization: 'Bearer tok-field' },
       });
       expect(field.statusCode).toBe(403);
+
+      // TASK-028 mutation RBAC: citizen & field_staff strictly 403 on officer actions
+      for (const path of ['acknowledge', 'assign', 'resolution']) {
+        const citMut = await app.inject({
+          method: 'POST',
+          url: `/api/v1/officer/issues/${sampleId}/${path}`,
+          headers: { authorization: 'Bearer tok-citizen' },
+          payload: {},
+        });
+        expect(citMut.statusCode).toBe(403);
+
+        const fieldMut = await app.inject({
+          method: 'POST',
+          url: `/api/v1/officer/issues/${sampleId}/${path}`,
+          headers: { authorization: 'Bearer tok-field' },
+          payload: {},
+        });
+        expect(fieldMut.statusCode).toBe(403);
+      }
+
+      const citStatus = await app.inject({
+        method: 'POST',
+        url: `/api/v1/officer/issues/${sampleId}/status`,
+        headers: { authorization: 'Bearer tok-citizen' },
+        payload: { to: 'in_progress' },
+      });
+      expect(citStatus.statusCode).toBe(403);
+
+      const fieldRoutingOpts = await app.inject({
+        method: 'GET',
+        url: `/api/v1/officer/issues/${sampleId}/routing-options`,
+        headers: { authorization: 'Bearer tok-field' },
+      });
+      expect(fieldRoutingOpts.statusCode).toBe(403);
+
+      // Validation errors (400) before hitting service
+      const badAssign = await app.inject({
+        method: 'POST',
+        url: `/api/v1/officer/issues/${sampleId}/assign`,
+        headers: { authorization: 'Bearer tok-officer' },
+        payload: {},
+      });
+      expect(badAssign.statusCode).toBe(400);
+
+      const badStatus = await app.inject({
+        method: 'POST',
+        url: `/api/v1/officer/issues/${sampleId}/status`,
+        headers: { authorization: 'Bearer tok-officer' },
+        payload: { to: 'closed' },
+      });
+      expect(badStatus.statusCode).toBe(400);
+
+      const badManualResolution = await app.inject({
+        method: 'POST',
+        url: `/api/v1/officer/issues/${sampleId}/resolution`,
+        headers: { authorization: 'Bearer tok-officer' },
+        payload: {
+          uploadId: randomUUID(),
+          note: 'Too short',
+          location: { lat: 19.077, lng: 72.998 },
+          locationSource: 'manual',
+          capturedAt: new Date().toISOString(),
+        },
+      });
+      expect(badManualResolution.statusCode).toBe(400);
 
       const unrouted = await app.inject({
         method: 'GET',
@@ -330,6 +420,360 @@ describe.skipIf(!REQUIRE_LIVE_DB)(
           });
           expect(corsRes.statusCode).toBe(204);
           expect(corsRes.headers['access-control-allow-origin']).toBe('http://127.0.0.1:3000');
+        } finally {
+          await cleanup();
+          await app.close();
+          appClosed = true;
+        }
+      } finally {
+        if (!appClosed) {
+          await cleanup();
+          await db.close();
+        }
+      }
+    });
+
+    it('runs full acknowledge -> assign -> in_progress -> resolve, reroute, out-of-scope 404, and outbox/logs atomicity', async () => {
+      const db = createDb(LOCAL_DB_URL);
+      const userIds: string[] = [];
+      const issueIds: string[] = [];
+      const uploadIds: string[] = [];
+
+      const citizenId = randomUUID();
+      const wardOfficerId = randomUUID();
+      const fieldStaffAssignedId = randomUUID();
+      const fieldStaffOtherId = randomUUID();
+      const deptHeadId = randomUUID();
+      userIds.push(citizenId, wardOfficerId, fieldStaffAssignedId, fieldStaffOtherId, deptHeadId);
+
+      const issueLifecycle = randomUUID();
+      const issueReroute = randomUUID();
+      const issueUnrouted = randomUUID();
+      issueIds.push(issueLifecycle, issueReroute, issueUnrouted);
+
+      const afterUploadId = randomUUID();
+      const wrongUserUploadId = randomUUID();
+      uploadIds.push(afterUploadId, wrongUserUploadId);
+
+      let cleaned = false;
+      const cleanup = async () => {
+        if (cleaned) return;
+        cleaned = true;
+        await db.queryClient`DELETE FROM job_outbox WHERE (payload->>'issueId') = ANY(${issueIds}::text[])`;
+        await db.queryClient`DELETE FROM upload_intents WHERE id = ANY(${uploadIds}::uuid[])`;
+        await db.queryClient`DELETE FROM issues WHERE id = ANY(${issueIds}::uuid[])`;
+        await db.queryClient`DELETE FROM auth.users WHERE id = ANY(${userIds}::uuid[])`;
+      };
+
+      let appClosed = false;
+      try {
+        const [vashiWard] = await db.queryClient<{ id: string }[]>`
+          SELECT id FROM wards WHERE code = 'VASHI-PILOT'
+        `;
+        const [roadsDept] = await db.queryClient<{ id: string }[]>`
+          SELECT id FROM departments WHERE code = 'ROADS'
+        `;
+        const [swmDept] = await db.queryClient<{ id: string }[]>`
+          SELECT id FROM departments WHERE code = 'SWM'
+        `;
+        if (!vashiWard || !roadsDept || !swmDept) {
+          throw new Error('Seeded VASHI-PILOT / ROADS / SWM missing');
+        }
+
+        for (const uid of userIds) {
+          await db.queryClient`
+            INSERT INTO auth.users (id, aud, role, email)
+            VALUES (${uid}::uuid, 'authenticated', 'authenticated', ${`off28-${uid}@civicpulse.local`})
+          `;
+        }
+
+        await db.queryClient`UPDATE users SET role = 'ward_officer', display_name = 'Ward Officer' WHERE id = ${wardOfficerId}::uuid`;
+        await db.queryClient`UPDATE users SET role = 'field_staff', display_name = 'Field Tech' WHERE id = ${fieldStaffAssignedId}::uuid`;
+        await db.queryClient`UPDATE users SET role = 'field_staff', display_name = 'Other Tech' WHERE id = ${fieldStaffOtherId}::uuid`;
+        await db.queryClient`UPDATE users SET role = 'dept_head', display_name = 'SWM Head' WHERE id = ${deptHeadId}::uuid`;
+
+        await db.queryClient`
+          INSERT INTO staff_assignments (user_id, ward_id, department_id)
+          VALUES
+            (${wardOfficerId}::uuid, ${vashiWard.id}::uuid, ${roadsDept.id}::uuid),
+            (${fieldStaffAssignedId}::uuid, ${vashiWard.id}::uuid, ${roadsDept.id}::uuid),
+            (${deptHeadId}::uuid, ${vashiWard.id}::uuid, ${swmDept.id}::uuid)
+        `;
+
+        const insertVerifiedIssue = async (id: string, deptId: string | null, summary: string) => {
+          await db.queryClient`
+            INSERT INTO issues (
+              id, reporter_id, ward_id, department_id, category, severity, confidence,
+              summary, location, location_source, captured_at, idempotency_key, request_hash,
+              verification_status, status
+            )
+            VALUES (
+              ${id}::uuid, ${citizenId}::uuid, ${vashiWard.id}::uuid, ${deptId}::uuid,
+              'pothole'::issue_category, 4, 0.9,
+              ${summary}, ST_SetSRID(ST_MakePoint(72.998, 19.077), 4326)::geography, 'gps',
+              now(), ${randomUUID()}::uuid, 'officer-28-test',
+              'ai_verified', 'open'
+            )
+          `;
+          await db.queryClient`
+            INSERT INTO issue_evidence (id, issue_id, uploader_id, kind, object_path, capture_source)
+            VALUES (${randomUUID()}::uuid, ${id}::uuid, ${citizenId}::uuid, 'original', ${`orig/${id}.jpg`}, 'camera')
+          `;
+        };
+
+        await insertVerifiedIssue(issueLifecycle, roadsDept.id, 'Lifecycle pothole');
+        await insertVerifiedIssue(issueReroute, roadsDept.id, 'Misrouted garbage');
+        await insertVerifiedIssue(issueUnrouted, null, 'Unrouted issue');
+
+        await db.queryClient`
+          INSERT INTO upload_intents (id, user_id, issue_id, object_path, purpose, expected_size_bytes, expires_at)
+          VALUES
+            (${afterUploadId}::uuid, ${wardOfficerId}::uuid, ${issueLifecycle}::uuid, ${`after/${afterUploadId}.jpg`}, 'after', 2048, now() + interval '15 minutes'),
+            (${wrongUserUploadId}::uuid, ${deptHeadId}::uuid, ${issueLifecycle}::uuid, ${`after/${wrongUserUploadId}.jpg`}, 'after', 2048, now() + interval '15 minutes')
+        `;
+
+        const tokenMap = new Map<string, string>([
+          ['tok-officer', wardOfficerId],
+          ['tok-field', fieldStaffAssignedId],
+          ['tok-other-field', fieldStaffOtherId],
+          ['tok-head', deptHeadId],
+        ]);
+
+        const app = await buildServer({
+          db,
+          storage: MOCK_STORAGE,
+          logger: false,
+          auth: {
+            verifyToken: async (token) => {
+              const uid = tokenMap.get(token);
+              if (!uid) throw new Error('invalid');
+              return { sub: uid };
+            },
+          },
+        });
+
+        try {
+          // 1) Resolve before in_progress -> 409
+          const earlyResolve = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/resolution`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: {
+              uploadId: afterUploadId,
+              note: 'Tried resolving while still open',
+              location: { lat: 19.077, lng: 72.998 },
+              locationSource: 'manual',
+              capturedAt: new Date().toISOString(),
+            },
+          });
+          expect(earlyResolve.statusCode).toBe(409);
+
+          // 2) Acknowledge: open -> acknowledged
+          const ackRes = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/acknowledge`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: { note: 'Scheduled inspection' },
+          });
+          expect(ackRes.statusCode).toBe(200);
+          expect((ackRes.json() as OfficerIssueDetail).status).toBe('acknowledged');
+
+          // Duplicate acknowledge -> 409
+          const dupAck = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/acknowledge`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: {},
+          });
+          expect(dupAck.statusCode).toBe(409);
+
+          // 3) Routing options (API-036)
+          const optsRes = await app.inject({
+            method: 'GET',
+            url: `/api/v1/officer/issues/${issueLifecycle}/routing-options`,
+            headers: { authorization: 'Bearer tok-officer' },
+          });
+          expect(optsRes.statusCode).toBe(200);
+          const opts = optsRes.json() as OfficerRoutingOptionsRes;
+          expect(opts.departments.some((d) => d.code === 'SWM')).toBe(true);
+          expect(opts.assignees.some((a) => a.id === fieldStaffAssignedId)).toBe(true);
+
+          // ward_officer cannot view routing options for unrouted issue -> 404
+          const officerUnroutedOpts = await app.inject({
+            method: 'GET',
+            url: `/api/v1/officer/issues/${issueUnrouted}/routing-options`,
+            headers: { authorization: 'Bearer tok-officer' },
+          });
+          expect(officerUnroutedOpts.statusCode).toBe(404);
+
+          // 4) Reject citizen assignee -> 422
+          const badAssignee = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/assign`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: { assigneeId: citizenId },
+          });
+          expect(badAssignee.statusCode).toBe(422);
+
+          // Valid assign: acknowledged -> assigned
+          const assignRes = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/assign`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: { assigneeId: fieldStaffAssignedId, reason: 'Nearest crew' },
+          });
+          expect(assignRes.statusCode).toBe(200);
+          const assignedDetail = assignRes.json() as OfficerIssueDetail;
+          expect(assignedDetail.status).toBe('assigned');
+          expect(assignedDetail.assignedTo).toBe(fieldStaffAssignedId);
+
+          // 5) Unassigned field_staff cannot start work -> 404; assigned field_staff succeeds
+          const otherStart = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/status`,
+            headers: { authorization: 'Bearer tok-other-field' },
+            payload: { to: 'in_progress' },
+          });
+          expect(otherStart.statusCode).toBe(404);
+
+          const startRes = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/status`,
+            headers: { authorization: 'Bearer tok-field' },
+            payload: { to: 'in_progress', note: 'Crew on site' },
+          });
+          expect(startRes.statusCode).toBe(200);
+          expect((startRes.json() as OfficerIssueDetail).status).toBe('in_progress');
+
+          // 6) Wrong-user uploadId rejected -> 403
+          const wrongUpload = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/resolution`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: {
+              uploadId: wrongUserUploadId,
+              note: 'Manual upload by officer with valid length',
+              location: { lat: 19.077, lng: 72.998 },
+              locationSource: 'manual',
+              capturedAt: new Date().toISOString(),
+            },
+          });
+          expect(wrongUpload.statusCode).toBe(403);
+
+          // 7) Valid resolution with After photo -> resolved
+          const resolveRes = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/resolution`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: {
+              uploadId: afterUploadId,
+              note: 'Filled pothole and compacted asphalt',
+              location: { lat: 19.077, lng: 72.998 },
+              locationSource: 'manual',
+              capturedAt: new Date().toISOString(),
+            },
+          });
+          expect(resolveRes.statusCode).toBe(200);
+          const resolvedDetail = resolveRes.json() as OfficerIssueDetail;
+          expect(resolvedDetail.status).toBe('resolved');
+          expect(resolvedDetail.media.some((m) => m.kind === 'after')).toBe(true);
+
+          // Confirm DB side effects: issue_evidence, issue_status_logs (actor_type='staff'), job_outbox
+          const afterEv = await db.queryClient<{ kind: string; capture_source: string; location_source: string }[]>`
+            SELECT kind, capture_source, location_source
+            FROM issue_evidence
+            WHERE issue_id = ${issueLifecycle}::uuid AND kind = 'after'
+          `;
+          expect(afterEv).toEqual([
+            { kind: 'after', capture_source: 'browser', location_source: 'manual' },
+          ]);
+
+          const logs = await db.queryClient<{ actor_type: string; to_status: string }[]>`
+            SELECT actor_type, to_status
+            FROM issue_status_logs
+            WHERE issue_id = ${issueLifecycle}::uuid
+            ORDER BY id ASC
+          `;
+          expect(logs.map((l) => `${l.actor_type}:${l.to_status}`)).toEqual([
+            'staff:acknowledged',
+            'staff:assigned',
+            'staff:in_progress',
+            'staff:resolved',
+          ]);
+
+          const outboxEvents = await db.queryClient<{ event: string }[]>`
+            SELECT payload->>'event' AS event
+            FROM job_outbox
+            WHERE job_type = 'send_push' AND payload->>'issueId' = ${issueLifecycle}
+            ORDER BY id ASC
+          `;
+          expect(outboxEvents.map((e) => e.event)).toEqual([
+            'acknowledged',
+            'assigned',
+            'in_progress',
+            'resolved',
+          ]);
+
+          // 8) Reroute of resolved issue -> 409
+          const rerouteResolved = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueLifecycle}/assign`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: { departmentId: swmDept.id, reason: 'Too late' },
+          });
+          expect(rerouteResolved.statusCode).toBe(409);
+
+          // 9) Reroute validation: missing reason -> 422, dept+assignee -> 422
+          const rerouteNoReason = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueReroute}/assign`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: { departmentId: swmDept.id },
+          });
+          expect(rerouteNoReason.statusCode).toBe(422);
+
+          const rerouteWithAssignee = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueReroute}/assign`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: {
+              departmentId: swmDept.id,
+              assigneeId: fieldStaffAssignedId,
+              reason: 'Wrong dept',
+            },
+          });
+          expect(rerouteWithAssignee.statusCode).toBe(422);
+
+          // 10) Valid reroute (ROADS -> SWM): clears assignee, resets to open
+          const rerouteRes = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueReroute}/assign`,
+            headers: { authorization: 'Bearer tok-officer' },
+            payload: { departmentId: swmDept.id, reason: 'Waste issue, not road repair' },
+          });
+          expect(rerouteRes.statusCode).toBe(200);
+          const reroutedDetail = rerouteRes.json() as OfficerIssueDetail;
+          expect(reroutedDetail.departmentId).toBe(swmDept.id);
+          expect(reroutedDetail.assignedTo).toBeNull();
+          expect(reroutedDetail.status).toBe('open');
+
+          // Original ward_officer can no longer open it -> 404
+          const afterRerouteFetch = await app.inject({
+            method: 'GET',
+            url: `/api/v1/officer/issues/${issueReroute}`,
+            headers: { authorization: 'Bearer tok-officer' },
+          });
+          expect(afterRerouteFetch.statusCode).toBe(404);
+
+          // 11) dept_head routes an unrouted issue cleanly
+          const routeUnrouted = await app.inject({
+            method: 'POST',
+            url: `/api/v1/officer/issues/${issueUnrouted}/assign`,
+            headers: { authorization: 'Bearer tok-head' },
+            payload: { departmentId: swmDept.id, reason: 'Manual triage to SWM' },
+          });
+          expect(routeUnrouted.statusCode).toBe(200);
+          expect((routeUnrouted.json() as OfficerIssueDetail).departmentId).toBe(swmDept.id);
         } finally {
           await cleanup();
           await app.close();

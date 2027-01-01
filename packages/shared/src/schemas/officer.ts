@@ -5,6 +5,8 @@ import {
   LocationSource,
   ModerationAction,
   OfficerStatusTarget,
+  UserRole,
+  VerificationStatus,
 } from '../enums/index.js';
 import { Geo, createPageSchema } from './common.js';
 import { IssueCard, IssueDetail } from './issues.js';
@@ -59,6 +61,57 @@ export const OfficerIssueDetail = IssueDetail.extend({
   aiModel: z.string().nullable(),
 });
 export type OfficerIssueDetail = z.infer<typeof OfficerIssueDetail>;
+
+/** Verification statuses that permit officer lifecycle actions (docs/03 §5). */
+export const OFFICER_ACTIONABLE_VERIFICATION_STATUSES = [
+  'ai_verified',
+  'community_verified',
+  'moderator_verified',
+] as const satisfies readonly VerificationStatus[];
+
+/** Statuses from which an issue may be assigned or rerouted (API-021, docs/03 §5). */
+export const OFFICER_ASSIGNABLE_STATUSES = [
+  'open',
+  'acknowledged',
+  'assigned',
+  'in_progress',
+  'reopened',
+] as const satisfies readonly IssueStatus[];
+
+/** Statuses from which an officer/assignee may transition to `in_progress` (API-022, docs/03 §5). */
+export const OFFICER_START_WORK_STATUSES = [
+  'acknowledged',
+  'assigned',
+] as const satisfies readonly IssueStatus[];
+
+/** Request body for API-020 POST /officer/issues/:id/acknowledge (docs/03 §4). */
+export const AcknowledgeReq = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+export type AcknowledgeReq = z.infer<typeof AcknowledgeReq>;
+
+/** Department option returned by API-036 GET /officer/issues/:id/routing-options. */
+export const RoutingDepartmentOption = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+});
+export type RoutingDepartmentOption = z.infer<typeof RoutingDepartmentOption>;
+
+/** Assignable staff option returned by API-036 GET /officer/issues/:id/routing-options (no PII). */
+export const RoutingAssigneeOption = z.object({
+  id: z.uuid(),
+  displayName: z.string(),
+  role: UserRole,
+});
+export type RoutingAssigneeOption = z.infer<typeof RoutingAssigneeOption>;
+
+/** Response for API-036 GET /officer/issues/:id/routing-options. */
+export const OfficerRoutingOptionsRes = z.object({
+  departments: z.array(RoutingDepartmentOption),
+  assignees: z.array(RoutingAssigneeOption),
+});
+export type OfficerRoutingOptionsRes = z.infer<typeof OfficerRoutingOptionsRes>;
 
 /** Request body for API-023 POST /officer/issues/:id/resolution (docs/03 §3). */
 export const ResolutionReq = z

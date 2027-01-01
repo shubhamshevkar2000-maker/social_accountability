@@ -61,6 +61,7 @@ export function IssuesQueueClient() {
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [selectedIssueId, setSelectedIssueId] = React.useState<string | null>(null);
+  const [queueNotice, setQueueNotice] = React.useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = React.useState(0);
 
   const loadPage = React.useCallback(
@@ -414,10 +415,33 @@ export function IssuesQueueClient() {
         </div>
       )}
 
+      {queueNotice ? (
+        <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
+          <span>{queueNotice}</span>
+          <Button variant="ghost" size="sm" onClick={() => setQueueNotice(null)}>
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
+
       <IssueDetailDrawer
         issueId={selectedIssueId}
         accessToken={accessToken}
         onClose={() => setSelectedIssueId(null)}
+        onIssueUpdated={(updated, meta) => {
+          setReloadNonce((n) => n + 1);
+          if (meta.rerouted) {
+            setQueueNotice(meta.message);
+            const stillInDeptScope =
+              profile.role === 'super_admin' ||
+              profile.scopes.some(
+                (s) => s.departmentId === null || s.departmentId === updated.departmentId,
+              );
+            if (!stillInDeptScope) {
+              setSelectedIssueId(null);
+            }
+          }
+        }}
       />
     </div>
   );

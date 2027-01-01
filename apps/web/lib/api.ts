@@ -3,14 +3,22 @@ import {
   MeRes,
   OfficerIssueDetail,
   OfficerQueuePage,
+  OfficerRoutingOptionsRes,
+  SignUploadRes,
   TimelineEntry,
+  type AcknowledgeReq,
+  type AssignReq,
   type Category,
   type IssueStatus,
   type OfficerAgeFilter,
+  type ResolutionReq,
+  type SignUploadReq,
+  type StatusReq,
 } from '@civicpulse/shared';
 import { getPublicEnv } from '@/lib/env';
 
 export const DEFAULT_API_TIMEOUT_MS = 10_000;
+export const DEFAULT_UPLOAD_TIMEOUT_MS = 30_000;
 
 interface SafeParser<T> {
   safeParse(input: unknown): { success: true; data: T } | { success: false };
@@ -68,27 +76,41 @@ export interface OfficerQueueFilterParams {
   readonly limit?: number;
 }
 
+interface RequestOptions extends ApiFetchOptions {
+  readonly method?: 'GET' | 'POST' | 'PATCH';
+  readonly body?: unknown;
+}
+
 async function requestJson<T>(
   path: string,
   accessToken: string,
   schema: SafeParser<T>,
-  options: ApiFetchOptions = {},
+  options: RequestOptions = {},
 ): Promise<T> {
   const baseUrl = (options.baseUrl ?? getPublicEnv().apiUrl).replace(/\/+$/, '');
   const timeoutMs = options.timeoutMs ?? DEFAULT_API_TIMEOUT_MS;
   const fetchFn = options.fetchImpl ?? fetch;
+  const method = options.method ?? 'GET';
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+    Accept: 'application/json',
+  };
+  let encodedBody: string | undefined;
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    encodedBody = JSON.stringify(options.body);
+  }
+
   let response: Response;
   try {
     response = await fetchFn(`${baseUrl}${path}`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
+      method,
+      headers,
+      body: encodedBody,
       cache: 'no-store',
       signal: controller.signal,
     });
@@ -203,4 +225,132 @@ export async function fetchIssueTimeline(
     options,
   );
   return res.items;
+}
+
+/** Calls `API-036 GET /api/v1/officer/issues/:id/routing-options`. */
+export function fetchRoutingOptions(
+  issueId: string,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<OfficerRoutingOptionsRes> {
+  return requestJson(
+    `/officer/issues/${encodeURIComponent(issueId)}/routing-options`,
+    accessToken,
+    OfficerRoutingOptionsRes,
+    options,
+  );
+}
+
+/** Calls `API-020 POST /api/v1/officer/issues/:id/acknowledge`. */
+export function acknowledgeIssue(
+  issueId: string,
+  body: AcknowledgeReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<OfficerIssueDetail> {
+  return requestJson(
+    `/officer/issues/${encodeURIComponent(issueId)}/acknowledge`,
+    accessToken,
+    OfficerIssueDetail,
+    { ...options, method: 'POST', body },
+  );
+}
+
+/** Calls `API-021 POST /api/v1/officer/issues/:id/assign`. */
+export function assignOrRerouteIssue(
+  issueId: string,
+  body: AssignReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<OfficerIssueDetail> {
+  return requestJson(
+    `/officer/issues/${encodeURIComponent(issueId)}/assign`,
+    accessToken,
+    OfficerIssueDetail,
+    { ...options, method: 'POST', body },
+  );
+}
+
+/** Calls `API-022 POST /api/v1/officer/issues/:id/status`. */
+export function updateIssueStatus(
+  issueId: string,
+  body: StatusReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<OfficerIssueDetail> {
+  return requestJson(
+    `/officer/issues/${encodeURIComponent(issueId)}/status`,
+    accessToken,
+    OfficerIssueDetail,
+    { ...options, method: 'POST', body },
+  );
+}
+
+/** Calls `API-005 POST /api/v1/uploads/sign` for staff `after` resolution photos. */
+export function signAfterUpload(
+  body: SignUploadReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<SignUploadRes> {
+  return requestJson('/uploads/sign', accessToken, SignUploadRes, {
+    ...options,
+    method: 'POST',
+    body,
+  });
+}
+
+/** Uploads a validated JPEG file directly to the signed Supabase Storage URL. */
+export async function uploadAfterPhotoToSignedUrl(
+  signedUrl: string,
+  file: Blob,
+  options: Pick<ApiFetchOptions, 'timeoutMs' | 'fetchImpl'> = {},
+): Promise<void> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_UPLOAD_TIMEOUT_MS;
+  const fetchFn = options.fetchImpl ?? fetch;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetchFn(signedUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'image/jpeg',
+      },
+      body: file,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiClientError(0, 'TIMEOUT', `Photo upload timed out after ${timeoutMs}ms`);
+    }
+    const reason = err instanceof Error ? err.message : 'Network error';
+    throw new ApiClientError(0, 'UPLOAD_NETWORK_ERROR', `Photo upload failed: ${reason}`);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    throw new ApiClientError(
+      response.status,
+      'UPLOAD_FAILED',
+      `Photo upload failed with status ${response.status}.`,
+    );
+  }
+}
+
+/** Calls `API-023 POST /api/v1/officer/issues/:id/resolution`. */
+export function resolveIssue(
+  issueId: string,
+  body: ResolutionReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<OfficerIssueDetail> {
+  return requestJson(
+    `/officer/issues/${encodeURIComponent(issueId)}/resolution`,
+    accessToken,
+    OfficerIssueDetail,
+    { ...options, method: 'POST', body },
+  );
 }

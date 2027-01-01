@@ -3,6 +3,7 @@
 import * as React from 'react';
 import type { IssueMedia, OfficerIssueDetail, TimelineEntry } from '@civicpulse/shared';
 import { Clock, MapPin, ShieldAlert, X } from 'lucide-react';
+import { IssueActionsPanel } from '@/components/officer/issue-actions-panel';
 import {
   AiGeneratedBadge,
   formatCategoryLabel,
@@ -26,14 +27,40 @@ export interface IssueDetailDrawerProps {
   readonly issueId: string | null;
   readonly accessToken: string;
   readonly onClose: () => void;
+  readonly onIssueUpdated?: (
+    updated: OfficerIssueDetail,
+    meta: { rerouted: boolean; message: string },
+  ) => void;
 }
 
-export function IssueDetailDrawer({ issueId, accessToken, onClose }: IssueDetailDrawerProps) {
+export function IssueDetailDrawer({
+  issueId,
+  accessToken,
+  onClose,
+  onIssueUpdated,
+}: IssueDetailDrawerProps) {
   const [detail, setDetail] = React.useState<OfficerIssueDetail | null>(null);
   const [timeline, setTimeline] = React.useState<TimelineEntry[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<{ status: number; message: string } | null>(null);
   const [retryToken, setRetryToken] = React.useState(0);
+  const [timelineRefreshToken, setTimelineRefreshToken] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!issueId || timelineRefreshToken === 0) return;
+    const currentIssueId = issueId;
+    let active = true;
+    void fetchIssueTimeline(currentIssueId, accessToken)
+      .then((items) => {
+        if (active) setTimeline(items);
+      })
+      .catch(() => {
+        // Keep previously loaded timeline visible on background refresh error.
+      });
+    return () => {
+      active = false;
+    };
+  }, [issueId, accessToken, timelineRefreshToken]);
 
   React.useEffect(() => {
     if (!issueId) {
@@ -288,10 +315,15 @@ export function IssueDetailDrawer({ issueId, accessToken, onClose }: IssueDetail
                 )}
               </section>
 
-              <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-                Acknowledge, assign, reroute, and resolution actions are added in{' '}
-                <code>TASK-028</code>.
-              </p>
+              <IssueActionsPanel
+                issue={detail}
+                accessToken={accessToken}
+                onUpdated={(updated, meta) => {
+                  setDetail(updated);
+                  setTimelineRefreshToken((t) => t + 1);
+                  onIssueUpdated?.(updated, meta);
+                }}
+              />
             </div>
           ) : null}
         </div>

@@ -24,14 +24,21 @@ export {
   TimelineEntry,
 } from './issues.js';
 export {
+  AcknowledgeReq,
   AssignReq,
   DecisionReq,
+  OFFICER_ACTIONABLE_VERIFICATION_STATUSES,
+  OFFICER_ASSIGNABLE_STATUSES,
+  OFFICER_START_WORK_STATUSES,
   OfficerAgeFilter,
   OfficerIssueDetail,
   OfficerQueueItem,
   OfficerQueuePage,
   OfficerQueueQuery,
+  OfficerRoutingOptionsRes,
   ResolutionReq,
+  RoutingAssigneeOption,
+  RoutingDepartmentOption,
   StatusReq,
 } from './officer.js';
 export { StaffAssignmentInput, UpdateStaffReq } from './admin.js';

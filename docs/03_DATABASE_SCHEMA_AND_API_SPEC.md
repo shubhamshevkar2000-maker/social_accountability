@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-03
-version: 1.0.8-draft
+version: 1.0.9-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2027-01-01
@@ -439,6 +439,7 @@ Guards: P public, U signed in, S staff in scope (plus `dept_head` within ward sc
 | API-033 | v1.0-MVP | GET /admin/staff | A | cursor? → `{items: [{id, displayName, role, isModerator, isSuspended, assignments[]}]}` |
 | API-034 | v1.0-MVP | PATCH /admin/staff/:id | A | UpdateStaffReq (role, moderator flag, suspend/deactivate, assignments) → updated staff |
 | API-035 | v1.0-MVP | GET /officer/issues/:id | S | → OfficerIssueDetail (always 404 when out of scope; includes `suggestedAction`, `confidence`, `isAiGenerated`, `aiModel`, `wardName`, `assignedToName`) |
+| API-036 | v1.0-MVP | GET /officer/issues/:id/routing-options | S (incl. unrouted for `dept_head`/admin) | → OfficerRoutingOptionsRes `{departments[], assignees[]}` (non-PII active staff scoped to the issue's ward/dept; always 404 when out of scope) |
 
 ## 5. State rules
 - `open → acknowledged → assigned → in_progress → resolved` (v1.0). `acknowledged → in_progress` is allowed. v1.1: `in_progress → resolved_pending_verification → closed | reopened → assigned`; any open state → `merged`.
