@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-03
-version: 1.0.11-draft
+version: 1.0.12-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2027-01-01
@@ -432,14 +432,15 @@ Guards: P public, U signed in, S staff in scope (plus `dept_head` within ward sc
 | API-026 | v1.1-Pilot | GET /field/tasks | field_staff (own) or S (scope) | cursor → assigned issues |
 | API-027 | v1.0-MVP | GET /moderation/queue | M | ModerationQueueQuery (`filter=all\|pii\|flagged\|incorrect\|appealed\|stale\|hidden`, cursor) → ModerationQueuePage (ordered: privacy/PII → AI flagged → weighted incorrect → appealed/`manual_review` → stale pending) |
 | API-028 | v1.0-MVP | POST /moderation/issues/:id/decision | M | DecisionReq (reason required for `reject`/`hide`; `category` required for `recategorise`; self-moderation blocked for non-admin; clears `issue-media-public` on `reject`/`hide`; routes via `department_routing_rules` on `approve`/`recategorise`) → ModerationQueueItem |
-| API-029 | v1.0-MVP | POST /admin/staff | A | `{email, role, assignments[]}` → 201 (invite) |
-| API-030 | v1.0-MVP | PUT /admin/routing-rules | A | `{wardId, category, departmentId}` → 200 |
+| API-029 | v1.0-MVP | POST /admin/staff | A | InviteStaffReq `{email, displayName?, role, isModerator?, assignments[]}` → 201 AdminStaffItem (validates FKs before Auth invite; rolls back Auth user on DB failure) |
+| API-030 | v1.0-MVP | PUT /admin/routing-rules | A | UpsertRoutingRuleReq `{wardId, category, departmentId}` → 200 RoutingRuleItem |
 | API-031 | v2.0 | GET /public/scorecard | P | `wardId?` → metrics |
 | API-032 | v1.0-MVP | POST /issues/:id/appeal | U reporter | AppealReq (once per rejected issue; sets `appealed_at`, `appeal_reason`, `verification_status='manual_review'`) → IssueDetail |
 | API-033 | v1.0-MVP | GET /admin/staff | A | cursor? → `{items: [{id, displayName, role, isModerator, isSuspended, assignments[]}]}` |
 | API-034 | v1.0-MVP | PATCH /admin/staff/:id | A | UpdateStaffReq (role, moderator flag, suspend/deactivate, assignments) → updated staff |
 | API-035 | v1.0-MVP | GET /officer/issues/:id | S | → OfficerIssueDetail (always 404 when out of scope; includes `suggestedAction`, `confidence`, `isAiGenerated`, `aiModel`, `wardName`, `assignedToName`) |
 | API-036 | v1.0-MVP | GET /officer/issues/:id/routing-options | S (incl. unrouted for `dept_head`/admin) | → OfficerRoutingOptionsRes `{departments[], assignees[]}` (non-PII active staff scoped to the issue's ward/dept; always 404 when out of scope) |
+| API-037 | v1.0-MVP | GET /admin/routing-rules | A | → AdminRoutingConfigRes `{wards[], departments[], rules[]}` (read-only migration-managed wards/departments + current routing matrix) |
 
 ## 5. State rules
 - `open → acknowledged → assigned → in_progress → resolved` (v1.0). `acknowledged → in_progress` is allowed. v1.1: `in_progress → resolved_pending_verification → closed | reopened → assigned`; any open state → `merged`.

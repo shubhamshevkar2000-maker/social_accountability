@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   AcknowledgeReq,
+  AdminRoutingConfigRes,
+  AdminStaffCursorPayload,
+  AdminStaffItem,
+  AdminStaffPage,
   AgeingBuckets,
   AnalyticsHeatmapRes,
   AnalyticsQuery,
@@ -17,6 +21,7 @@ import {
   EvidenceKind,
   Geo,
   HeatmapPoint,
+  InviteStaffReq,
   IssueCard,
   IssueCardPage,
   IssueDetail,
@@ -54,6 +59,7 @@ import {
   StatusReq,
   TimelineEntry,
   UpdateStaffReq,
+  UpsertRoutingRuleReq,
   UserRole,
   VerificationStatus,
   createPageSchema,
@@ -839,5 +845,87 @@ describe('moderation queue schemas (API-027, API-028)', () => {
         id: UUID_1,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('super admin schemas (API-029, API-030, API-033, API-034, API-037)', () => {
+  it('validates InviteStaffReq, AdminStaffItem, AdminStaffPage, UpsertRoutingRuleReq, and cursor', () => {
+    expect(
+      InviteStaffReq.parse({
+        email: 'officer@civicpulse.local',
+        role: 'ward_officer',
+        assignments: [{ wardId: UUID_1, departmentId: UUID_2 }],
+      }).isModerator,
+    ).toBe(false);
+    expect(
+      InviteStaffReq.safeParse({
+        email: 'bad-email',
+        role: 'ward_officer',
+      }).success,
+    ).toBe(false);
+    expect(
+      InviteStaffReq.safeParse({
+        email: 'citizen@civicpulse.local',
+        role: 'citizen',
+        isModerator: false,
+      }).success,
+    ).toBe(false);
+    expect(
+      InviteStaffReq.safeParse({
+        email: 'mod@civicpulse.local',
+        role: 'citizen',
+        isModerator: true,
+      }).success,
+    ).toBe(true);
+
+    const item = AdminStaffItem.parse({
+      id: UUID_1,
+      displayName: 'Officer A',
+      role: 'ward_officer',
+      isModerator: false,
+      isSuspended: false,
+      assignments: [{ wardId: UUID_1, departmentId: UUID_2 }],
+      createdAt: ISO_TS,
+    });
+    expect(AdminStaffPage.parse({ items: [item], nextCursor: null }).items).toHaveLength(1);
+
+    expect(
+      UpsertRoutingRuleReq.parse({
+        wardId: UUID_1,
+        category: 'pothole',
+        departmentId: UUID_2,
+      }).category,
+    ).toBe('pothole');
+    expect(
+      UpsertRoutingRuleReq.safeParse({
+        wardId: 'bad',
+        category: 'pothole',
+        departmentId: UUID_2,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      AdminRoutingConfigRes.parse({
+        wards: [{ id: UUID_1, code: 'VASHI-PILOT', name: 'Vashi Pilot', isPlaceholder: true }],
+        departments: [{ id: UUID_2, code: 'ROADS', name: 'Roads', isActive: true }],
+        rules: [
+          {
+            wardId: UUID_1,
+            wardName: 'Vashi Pilot',
+            category: 'pothole',
+            departmentId: UUID_2,
+            departmentCode: 'ROADS',
+            departmentName: 'Roads',
+          },
+        ],
+      }).rules,
+    ).toHaveLength(1);
+
+    const cursor = AdminStaffCursorPayload.parse({
+      sort: 'admin_staff',
+      createdAt: ISO_TS,
+      id: UUID_1,
+    });
+    expect(CursorPayload.parse(cursor)).toEqual(cursor);
   });
 });

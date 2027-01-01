@@ -53,7 +53,7 @@ Do tasks in order. Check the box only when the Done test passes. Stop at each ga
 - [x] **TASK-028** Actions and mobile-responsive resolution drawer [v1.0-MVP]. Files: `routes/officer.ts`, `components/actions/**`. Refs: API-020–023, FR-021, FR-022. Done: Playwright acknowledge → resolve; supports phone GPS and desktop `locationSource="manual"` with mandatory note (>= 10 chars); reroute clears assignee and resets to `open`.
 - [x] **TASK-029** Analytics and heatmap [v1.0-MVP]. Files: `app/(officer)/analytics/**`. Refs: API-024/025, FR-023. Done: figures match seeded data.
 - [x] **TASK-030** Moderation (incl. appealed `manual_review`) [v1.0-MVP]. Files: `app/(officer)/moderation/**`, `routes/moderation.ts`. Refs: API-027/028, API-032, DB-014, FR-018. Done: every action logged.
-- [ ] **TASK-031** Admin (staff invite/list/update/suspend + routing rules) [v1.0-MVP]. Files: `app/(admin)/**`, `routes/admin.ts`. Refs: API-029/030/033/034, FR-024. Done: invite, suspend, and routing rule updates work; no public signup; wards/departments stay migration-managed.
+- [x] **TASK-031** Admin (staff invite/list/update/suspend + routing rules) [v1.0-MVP]. Files: `app/(admin)/**`, `routes/admin.ts`. Refs: API-029/030/033/034, FR-024. Done: invite, suspend, and routing rule updates work; no public signup; wards/departments stay migration-managed.
 **Gate 4:** officer flow passes on desktop and mobile-responsive phone browser [v1.0-MVP].
 
 ## Milestone 5: Testing and Vashi pilot [v1.0-MVP]

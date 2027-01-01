@@ -8,6 +8,7 @@ import {
   type SlidingWindowRateLimiter,
 } from './plugins/ratelimit.js';
 import { createRbacGuards, type RbacGuards } from './plugins/rbac.js';
+import { registerAdminRoutes } from './routes/admin.js';
 import { registerAppealRoutes } from './routes/appeals.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerIssueReadRoutes } from './routes/issues.read.js';
@@ -27,6 +28,7 @@ import {
   type UploadService,
 } from './routes/uploads.js';
 import { createWardService, registerWardRoutes, type WardService } from './routes/wards.js';
+import { createAdminService, type AdminService } from './services/admin.js';
 import { createAnalyticsService, type AnalyticsService } from './services/analytics.js';
 import { createIssueReadService, type IssueReadService } from './services/issues.read.js';
 import { createIssueService, type IssueService } from './services/issues.js';
@@ -83,6 +85,7 @@ export interface BuildServerOptions {
   officerService?: OfficerService;
   analyticsService?: AnalyticsService;
   moderationService?: ModerationService;
+  adminService?: AdminService;
   pushTokenService?: PushTokenService;
   reactionRateLimiter?: SlidingWindowRateLimiter;
   wardService?: WardService;
@@ -220,6 +223,10 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
     options.moderationService ??
     (db && storage ? createModerationService({ db, storage }) : undefined);
 
+  const adminService =
+    options.adminService ??
+    (db && supabaseAdmin ? createAdminService({ db, supabaseAdmin }) : undefined);
+
   const pushTokenService =
     options.pushTokenService ?? (db ? createPushTokenService(db) : undefined);
 
@@ -261,6 +268,9 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       }
       if (moderationService) {
         registerModerationRoutes(v1, { guards, service: moderationService });
+      }
+      if (adminService) {
+        registerAdminRoutes(v1, { guards, service: adminService });
       }
       if (pushTokenService) {
         registerPushRoutes(v1, { guards, service: pushTokenService });

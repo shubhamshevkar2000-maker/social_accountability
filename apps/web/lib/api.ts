@@ -1,4 +1,7 @@
 import {
+  AdminRoutingConfigRes,
+  AdminStaffItem,
+  AdminStaffPage,
   AnalyticsHeatmapRes,
   AnalyticsSummaryRes,
   ApiError,
@@ -8,6 +11,7 @@ import {
   OfficerIssueDetail,
   OfficerQueuePage,
   OfficerRoutingOptionsRes,
+  RoutingRuleItem,
   SignUploadRes,
   TimelineEntry,
   type AcknowledgeReq,
@@ -15,12 +19,15 @@ import {
   type AssignReq,
   type Category,
   type DecisionReq,
+  type InviteStaffReq,
   type IssueStatus,
   type ModerationQueueFilter,
   type OfficerAgeFilter,
   type ResolutionReq,
   type SignUploadReq,
   type StatusReq,
+  type UpdateStaffReq,
+  type UpsertRoutingRuleReq,
 } from '@civicpulse/shared';
 import { getPublicEnv } from '@/lib/env';
 
@@ -84,7 +91,7 @@ export interface OfficerQueueFilterParams {
 }
 
 interface RequestOptions extends ApiFetchOptions {
-  readonly method?: 'GET' | 'POST' | 'PATCH';
+  readonly method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
   readonly body?: unknown;
 }
 
@@ -444,4 +451,65 @@ export function submitModerationDecision(
     ModerationQueueItem,
     { ...options, method: 'POST', body },
   );
+}
+
+/** Calls `API-033 GET /api/v1/admin/staff`. */
+export function fetchAdminStaff(
+  params: { readonly cursor?: string; readonly limit?: number },
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<AdminStaffPage> {
+  const qs = new URLSearchParams();
+  if (params.cursor) qs.set('cursor', params.cursor);
+  if (params.limit) qs.set('limit', String(params.limit));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return requestJson(`/admin/staff${suffix}`, accessToken, AdminStaffPage, options);
+}
+
+/** Calls `API-029 POST /api/v1/admin/staff`. */
+export function inviteAdminStaff(
+  body: InviteStaffReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<AdminStaffItem> {
+  return requestJson('/admin/staff', accessToken, AdminStaffItem, {
+    ...options,
+    method: 'POST',
+    body,
+  });
+}
+
+/** Calls `API-034 PATCH /api/v1/admin/staff/:id`. */
+export function updateAdminStaff(
+  userId: string,
+  body: UpdateStaffReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<AdminStaffItem> {
+  return requestJson(`/admin/staff/${encodeURIComponent(userId)}`, accessToken, AdminStaffItem, {
+    ...options,
+    method: 'PATCH',
+    body,
+  });
+}
+
+/** Calls `API-037 GET /api/v1/admin/routing-rules`. */
+export function fetchAdminRoutingConfig(
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<AdminRoutingConfigRes> {
+  return requestJson('/admin/routing-rules', accessToken, AdminRoutingConfigRes, options);
+}
+
+/** Calls `API-030 PUT /api/v1/admin/routing-rules`. */
+export function upsertAdminRoutingRule(
+  body: UpsertRoutingRuleReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<RoutingRuleItem> {
+  return requestJson('/admin/routing-rules', accessToken, RoutingRuleItem, {
+    ...options,
+    method: 'PUT',
+    body,
+  });
 }

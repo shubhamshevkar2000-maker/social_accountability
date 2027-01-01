@@ -1,4 +1,5 @@
 export {
+  AdminStaffCursorPayload,
   ApiError,
   ApiErrorBody,
   CursorPayload,
@@ -52,6 +53,17 @@ export {
   RoutingDepartmentOption,
   StatusReq,
 } from './officer.js';
-export { StaffAssignmentInput, UpdateStaffReq } from './admin.js';
+export {
+  AdminDepartmentOption,
+  AdminRoutingConfigRes,
+  AdminStaffItem,
+  AdminStaffPage,
+  AdminWardOption,
+  InviteStaffReq,
+  RoutingRuleItem,
+  StaffAssignmentInput,
+  UpdateStaffReq,
+  UpsertRoutingRuleReq,
+} from './admin.js';
 export { MeRes, PatchMeReq, StaffScopeRes } from './me.js';
 export { PushTokenReq } from './push.js';
