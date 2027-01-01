@@ -55,10 +55,19 @@ export const PriorityCursorPayload = z.object({
 });
 export type PriorityCursorPayload = z.infer<typeof PriorityCursorPayload>;
 
+export const OfficerQueueCursorPayload = z.object({
+  sort: z.literal('officer_queue'),
+  isHazard: z.boolean(),
+  createdAt: z.iso.datetime(),
+  id: z.uuid(),
+});
+export type OfficerQueueCursorPayload = z.infer<typeof OfficerQueueCursorPayload>;
+
 export const CursorPayload = z.discriminatedUnion('sort', [
   RecentCursorPayload,
   NearbyCursorPayload,
   PriorityCursorPayload,
+  OfficerQueueCursorPayload,
 ]);
 export type CursorPayload = z.infer<typeof CursorPayload>;
 

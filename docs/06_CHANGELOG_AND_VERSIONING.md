@@ -1,9 +1,9 @@
 ---
 doc_id: DOC-06
-version: 1.0.7-draft
+version: 1.0.8-draft
 status: draft
 target_release: v1.0-MVP
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 related_docs: [DOC-00, DOC-05]
 ---
 # Changelog and Versioning
@@ -32,6 +32,11 @@ related_docs: [DOC-00, DOC-05]
 Prompt for the agent: "Apply IDEA-xxx for vX.Y following docs/06 §3. Change docs only, then show me the diff."
 
 ## 4. Changelog
+### v1.0.8-draft (2027-01-01)
+**TASK-027 officer queue & detail contract sync** (`docs/03` and `docs/06` bumped to `1.0.8-draft`):
+- **Shared schemas (`packages/shared`):** Added `OfficerAgeFilter`, `OfficerQueueQuery`, `OfficerQueueItem`, `OfficerQueuePage`, `OfficerIssueDetail`, and `OfficerQueueCursorPayload` for `API-019` and `API-035`.
+- **Appended `API-035` (`GET /officer/issues/:id`):** Staff-scoped companion detail read enforcing `404` for out-of-scope issues (even when publicly verified) and exposing AI badge metadata (`isAiGenerated`, `aiModel`, `confidence`, `suggestedAction`).
+
 ### v1.0.7-draft (2026-12-31)
 **TASK-022 model ID verification (`docs/04` bumped to `1.0.2-draft`, `docs/06` bumped to `1.0.7-draft`):**
 - Verified `gemini-3.5-flash-lite`, `gemini-3.8-flash`, and `gemini-embedding-2` against Google AI Studio / Gemini API documentation (`gemini-2.5-flash` deprecated). Note: live `pytest -m live` check still pending provisioned `GEMINI_API_KEY`.

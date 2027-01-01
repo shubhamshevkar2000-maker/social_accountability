@@ -19,6 +19,7 @@ import {
   type PushTokenService,
 } from './routes/push.js';
 import { registerReactionRoutes } from './routes/reactions.js';
+import { registerOfficerRoutes } from './routes/officer.js';
 import {
   createUploadService,
   registerUploadRoutes,
@@ -27,6 +28,7 @@ import {
 import { createWardService, registerWardRoutes, type WardService } from './routes/wards.js';
 import { createIssueReadService, type IssueReadService } from './services/issues.read.js';
 import { createIssueService, type IssueService } from './services/issues.js';
+import { createOfficerService, type OfficerService } from './services/officer.js';
 import {
   createSupabaseStorageClient,
   type StorageClient,
@@ -75,9 +77,11 @@ export interface BuildServerOptions {
   issueReadService?: IssueReadService;
   reactionService?: ReactionService;
   appealService?: AppealService;
+  officerService?: OfficerService;
   pushTokenService?: PushTokenService;
   reactionRateLimiter?: SlidingWindowRateLimiter;
   wardService?: WardService;
+  corsOrigins?: string[];
   auth?: Omit<AuthPluginOptions, 'db' | 'supabaseUrl'>;
   checkDb?: () => Promise<boolean>;
   logLevel?: string;
@@ -114,6 +118,28 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
               censor: '[REDACTED]',
             },
           },
+  });
+
+  const allowedOrigins = new Set(
+    options.corsOrigins ??
+      (process.env.CORS_ORIGIN ?? 'http://127.0.0.1:3000,http://localhost:3000')
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean),
+  );
+
+  app.addHook('onRequest', async (request, reply) => {
+    const origin = request.headers.origin;
+    if (typeof origin === 'string' && allowedOrigins.has(origin)) {
+      reply.header('access-control-allow-origin', origin);
+      reply.header('vary', 'Origin');
+      reply.header('access-control-allow-headers', 'Authorization, Content-Type, Idempotency-Key');
+      reply.header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      if (request.method === 'OPTIONS') {
+        return reply.code(204).send();
+      }
+    }
+    return undefined;
   });
 
   app.addHook('onSend', async (request, reply, payload) => {
@@ -178,6 +204,10 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
     options.appealService ??
     (db && issueReadService ? createAppealService(db, issueReadService) : undefined);
 
+  const officerService =
+    options.officerService ??
+    (db && storage ? createOfficerService({ db, storage }) : undefined);
+
   const pushTokenService =
     options.pushTokenService ?? (db ? createPushTokenService(db) : undefined);
 
@@ -210,6 +240,9 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       }
       if (appealService) {
         registerAppealRoutes(v1, { guards, service: appealService });
+      }
+      if (officerService) {
+        registerOfficerRoutes(v1, { guards, service: officerService });
       }
       if (pushTokenService) {
         registerPushRoutes(v1, { guards, service: pushTokenService });

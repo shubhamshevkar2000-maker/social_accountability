@@ -1,4 +1,4 @@
-import { CursorPayload, type NearbySort } from '@civicpulse/shared';
+import { CursorPayload } from '@civicpulse/shared';
 import { AppError } from '../plugins/errorHandler.js';
 
 /** Encodes a validated cursor payload as base64url JSON (docs/03 §2, §6). */
@@ -7,7 +7,7 @@ export function encodeCursor(payload: CursorPayload): string {
 }
 
 /** Decodes and validates a base64url JSON cursor matching the expected sort mode. */
-export function decodeCursor<S extends NearbySort>(
+export function decodeCursor<S extends CursorPayload['sort']>(
   raw: string,
   expectedSort: S,
 ): Extract<CursorPayload, { sort: S }> {

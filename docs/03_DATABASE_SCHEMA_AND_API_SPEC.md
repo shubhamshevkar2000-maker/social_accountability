@@ -1,9 +1,9 @@
 ---
 doc_id: DOC-03
-version: 1.0.6-draft
+version: 1.0.8-draft
 status: draft
 target_release: v1.0-MVP
-last_updated: 2026-12-30
+last_updated: 2027-01-01
 related_docs: [DOC-01, DOC-02, DOC-04]
 ---
 # Database Schema and API Specification
@@ -438,6 +438,7 @@ Guards: P public, U signed in, S staff in scope (plus `dept_head` within ward sc
 | API-032 | v1.0-MVP | POST /issues/:id/appeal | U reporter | AppealReq (once per rejected issue; sets `appealed_at`, `appeal_reason`, `verification_status='manual_review'`) → IssueDetail |
 | API-033 | v1.0-MVP | GET /admin/staff | A | cursor? → `{items: [{id, displayName, role, isModerator, isSuspended, assignments[]}]}` |
 | API-034 | v1.0-MVP | PATCH /admin/staff/:id | A | UpdateStaffReq (role, moderator flag, suspend/deactivate, assignments) → updated staff |
+| API-035 | v1.0-MVP | GET /officer/issues/:id | S | → OfficerIssueDetail (always 404 when out of scope; includes `suggestedAction`, `confidence`, `isAiGenerated`, `aiModel`, `wardName`, `assignedToName`) |
 
 ## 5. State rules
 - `open → acknowledged → assigned → in_progress → resolved` (v1.0). `acknowledged → in_progress` is allowed. v1.1: `in_progress → resolved_pending_verification → closed | reopened → assigned`; any open state → `merged`.

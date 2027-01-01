@@ -10,6 +10,7 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
   SUPABASE_URL: z.url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  CORS_ORIGIN: z.string().default('http://127.0.0.1:3000,http://localhost:3000'),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;

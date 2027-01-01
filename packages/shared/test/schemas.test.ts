@@ -20,6 +20,12 @@ import {
   MediaPlaceholder,
   ModerationAction,
   NearbyQuery,
+  OfficerAgeFilter,
+  OfficerIssueDetail,
+  OfficerQueueCursorPayload,
+  OfficerQueueItem,
+  OfficerQueuePage,
+  OfficerQueueQuery,
   PatchMeReq,
   PushPlatform,
   PushTokenReq,
@@ -546,6 +552,110 @@ describe('push token schemas (API-017)', () => {
     );
     expect(
       PushTokenReq.safeParse({ token: 'ExponentPushToken[abc123]', platform: 'web' }).success,
+    ).toBe(false);
+  });
+});
+
+describe('officer queue and detail schemas (API-019, API-035)', () => {
+  it('validates OfficerAgeFilter and OfficerQueueQuery transforms and bounds', () => {
+    expect(OfficerAgeFilter.options).toEqual(['all', 'lt24h', '1to3d', '3to7d', 'gt7d']);
+    expect(OfficerQueueQuery.parse({})).toEqual({ age: 'all', limit: 20 });
+    expect(
+      OfficerQueueQuery.parse({
+        status: 'open',
+        category: 'pothole',
+        wardId: UUID_1,
+        departmentId: UUID_2,
+        age: '1to3d',
+        unrouted: 'true',
+        cursor: 'abc',
+        limit: '30',
+      }),
+    ).toEqual({
+      status: 'open',
+      category: 'pothole',
+      wardId: UUID_1,
+      departmentId: UUID_2,
+      age: '1to3d',
+      unrouted: true,
+      cursor: 'abc',
+      limit: 30,
+    });
+    expect(OfficerQueueQuery.parse({ unrouted: 'false' }).unrouted).toBe(false);
+    expect(OfficerQueueQuery.safeParse({ unrouted: 'yes' }).success).toBe(false);
+    expect(OfficerQueueQuery.safeParse({ age: '2weeks' }).success).toBe(false);
+    expect(OfficerQueueQuery.safeParse({ limit: 51 }).success).toBe(false);
+    expect(OfficerQueueQuery.safeParse({ limit: 0 }).success).toBe(false);
+    expect(OfficerQueueQuery.safeParse({ wardId: 'not-a-uuid' }).success).toBe(false);
+  });
+
+  it('validates OfficerQueueItem, OfficerQueuePage, OfficerIssueDetail, and cursor payload', () => {
+    const queueItem = OfficerQueueItem.parse({
+      ...VALID_ISSUE_CARD,
+      wardId: UUID_2,
+      wardName: 'Vashi Pilot',
+      departmentId: null,
+      departmentName: null,
+      assignedTo: null,
+      assignedToName: null,
+      isSafetyHazard: true,
+    });
+    expect(OfficerQueuePage.parse({ items: [queueItem], nextCursor: null }).items).toHaveLength(1);
+
+    const detail = OfficerIssueDetail.parse({
+      ...VALID_ISSUE_CARD,
+      description: 'Large pothole across two lanes near the depot.',
+      media: [
+        {
+          id: UUID_2,
+          kind: 'original',
+          url: 'https://example.supabase.co/storage/v1/object/sign/issue-media-private/x.jpg',
+          blurred: false,
+          placeholder: null,
+          fromGallery: false,
+        },
+      ],
+      reporterName: 'Asha',
+      departmentName: 'Roads',
+      isMine: false,
+      myReactions: [],
+      canAppeal: false,
+      rejectionReason: null,
+      appealedAt: null,
+      appealReason: null,
+      wardId: UUID_2,
+      wardName: 'Vashi Pilot',
+      departmentId: UUID_1,
+      assignedTo: null,
+      assignedToName: null,
+      isSafetyHazard: true,
+      suggestedAction: 'Patch asphalt within 24 hours.',
+      confidence: 0.91,
+      isAiGenerated: true,
+      aiModel: 'gemini-3.5-flash-lite',
+    });
+    expect(detail.isAiGenerated).toBe(true);
+    expect(
+      OfficerIssueDetail.safeParse({
+        ...detail,
+        confidence: 1.5,
+      }).success,
+    ).toBe(false);
+
+    const cursor = OfficerQueueCursorPayload.parse({
+      sort: 'officer_queue',
+      isHazard: true,
+      createdAt: ISO_TS,
+      id: UUID_1,
+    });
+    expect(CursorPayload.parse(cursor)).toEqual(cursor);
+    expect(
+      OfficerQueueCursorPayload.safeParse({
+        sort: 'officer_queue',
+        isHazard: 'yes',
+        createdAt: ISO_TS,
+        id: UUID_1,
+      }).success,
     ).toBe(false);
   });
 });

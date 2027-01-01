@@ -1,11 +1,64 @@
 import { z } from 'zod';
 import {
   Category,
+  IssueStatus,
   LocationSource,
   ModerationAction,
   OfficerStatusTarget,
 } from '../enums/index.js';
-import { Geo } from './common.js';
+import { Geo, createPageSchema } from './common.js';
+import { IssueCard, IssueDetail } from './issues.js';
+
+/** Age filter buckets for API-019 GET /officer/issues (TASK-027, FR-020). */
+export const OfficerAgeFilter = z.enum(['all', 'lt24h', '1to3d', '3to7d', 'gt7d']);
+export type OfficerAgeFilter = z.infer<typeof OfficerAgeFilter>;
+
+/** Query parameters for API-019 GET /officer/issues (docs/03 §4, FR-020, FR-033). */
+export const OfficerQueueQuery = z.object({
+  status: IssueStatus.optional(),
+  category: Category.optional(),
+  wardId: z.uuid().optional(),
+  departmentId: z.uuid().optional(),
+  age: OfficerAgeFilter.default('all'),
+  unrouted: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type OfficerQueueQuery = z.infer<typeof OfficerQueueQuery>;
+
+/** Staff queue row returned by API-019 GET /officer/issues (no restricted citizen PII). */
+export const OfficerQueueItem = IssueCard.extend({
+  wardId: z.uuid().nullable(),
+  wardName: z.string().nullable(),
+  departmentId: z.uuid().nullable(),
+  departmentName: z.string().nullable(),
+  assignedTo: z.uuid().nullable(),
+  assignedToName: z.string().nullable(),
+  isSafetyHazard: z.boolean(),
+});
+export type OfficerQueueItem = z.infer<typeof OfficerQueueItem>;
+
+/** Cursor-paginated officer queue response for API-019. */
+export const OfficerQueuePage = createPageSchema(OfficerQueueItem);
+export type OfficerQueuePage = z.infer<typeof OfficerQueuePage>;
+
+/** Staff-scoped issue detail returned by API-035 GET /officer/issues/:id (404 out of scope). */
+export const OfficerIssueDetail = IssueDetail.extend({
+  wardId: z.uuid().nullable(),
+  wardName: z.string().nullable(),
+  departmentId: z.uuid().nullable(),
+  assignedTo: z.uuid().nullable(),
+  assignedToName: z.string().nullable(),
+  isSafetyHazard: z.boolean(),
+  suggestedAction: z.string().nullable(),
+  confidence: z.number().min(0).max(1).nullable(),
+  isAiGenerated: z.boolean(),
+  aiModel: z.string().nullable(),
+});
+export type OfficerIssueDetail = z.infer<typeof OfficerIssueDetail>;
 
 /** Request body for API-023 POST /officer/issues/:id/resolution (docs/03 §3). */
 export const ResolutionReq = z
