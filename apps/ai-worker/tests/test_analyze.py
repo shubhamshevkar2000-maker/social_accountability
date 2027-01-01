@@ -384,10 +384,13 @@ def test_sanitize_error_message_redacts_google_api_key() -> None:
 @pytest.mark.live
 @pytest.mark.asyncio
 async def test_live_gemini_vision_analysis() -> None:
-    api_key = os.getenv("GEMINI_API_KEY")
-    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    from app.config import load_config
+
+    cfg = load_config()
+    api_key = os.getenv("GEMINI_API_KEY") or cfg.get_gemini_api_key()
+    model = os.getenv("GEMINI_MODEL") or cfg.gemini_model
     if os.getenv("RUN_LIVE_GEMINI") != "1" or not api_key:
-        pytest.skip("Set RUN_LIVE_GEMINI=1 and GEMINI_API_KEY to run live Gemini check")
+        pytest.skip("Set RUN_LIVE_GEMINI=1 and GEMINI_API_KEY (or apps/ai-worker/.env)")
 
     import io
 
