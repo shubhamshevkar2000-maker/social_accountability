@@ -69,3 +69,7 @@ Thumbs.db
 *.swo
 .vscode/
 .idea/
+# Environment files (saare local secrets ignore honge)
+.env
+.env.*
+!.env.example
