@@ -9,7 +9,7 @@ import {
   VerificationStatus,
 } from '../enums/index.js';
 import { Geo, createPageSchema } from './common.js';
-import { IssueCard, IssueDetail } from './issues.js';
+import { IssueCard, IssueDetail, IssueMedia } from './issues.js';
 
 /** Age filter buckets for API-019 GET /officer/issues (TASK-027, FR-020). */
 export const OfficerAgeFilter = z.enum(['all', 'lt24h', '1to3d', '3to7d', 'gt7d']);
@@ -206,3 +206,74 @@ export const AnalyticsHeatmapRes = z.object({
   points: z.array(HeatmapPoint),
 });
 export type AnalyticsHeatmapRes = z.infer<typeof AnalyticsHeatmapRes>;
+
+/** Queue filter tabs for API-027 GET /moderation/queue (TASK-030, docs/01 §2.4). */
+export const ModerationQueueFilter = z.enum([
+  'all',
+  'pii',
+  'flagged',
+  'incorrect',
+  'appealed',
+  'stale',
+  'hidden',
+]);
+export type ModerationQueueFilter = z.infer<typeof ModerationQueueFilter>;
+
+/** Primary reason an issue entered the moderation queue. */
+export const ModerationQueueReason = z.enum([
+  'pii',
+  'flagged',
+  'incorrect',
+  'appealed',
+  'manual_review',
+  'stale',
+  'hidden',
+]);
+export type ModerationQueueReason = z.infer<typeof ModerationQueueReason>;
+
+/** Query parameters for API-027 GET /moderation/queue. */
+export const ModerationQueueQuery = z.object({
+  filter: ModerationQueueFilter.default('all'),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type ModerationQueueQuery = z.infer<typeof ModerationQueueQuery>;
+
+/** Moderation queue item and decision response payload (API-027, API-028). */
+export const ModerationQueueItem = z.object({
+  id: z.uuid(),
+  category: Category.nullable(),
+  categoryHint: Category.nullable(),
+  summary: z.string().nullable(),
+  description: z.string().nullable(),
+  location: Geo,
+  wardId: z.uuid().nullable(),
+  wardName: z.string().nullable(),
+  departmentId: z.uuid().nullable(),
+  departmentName: z.string().nullable(),
+  verificationStatus: VerificationStatus,
+  status: IssueStatus,
+  severity: z.number().int().min(1).max(5).nullable(),
+  confidence: z.number().min(0).max(1).nullable(),
+  suggestedAction: z.string().nullable(),
+  aiModel: z.string().nullable(),
+  isAiGenerated: z.boolean(),
+  isHidden: z.boolean(),
+  fromGallery: z.boolean(),
+  containsPii: z.boolean(),
+  rejectionReason: z.string().nullable(),
+  appealedAt: z.iso.datetime().nullable(),
+  appealReason: z.string().nullable(),
+  incorrectCount: z.number().int().nonnegative(),
+  incorrectWeight: z.number().nonnegative(),
+  incorrectReasons: z.array(z.string()),
+  queueReason: ModerationQueueReason,
+  priority: z.number().int().min(1).max(10),
+  media: z.array(IssueMedia),
+  createdAt: z.iso.datetime(),
+});
+export type ModerationQueueItem = z.infer<typeof ModerationQueueItem>;
+
+/** Cursor-paginated moderation queue response for API-027. */
+export const ModerationQueuePage = createPageSchema(ModerationQueueItem);
+export type ModerationQueuePage = z.infer<typeof ModerationQueuePage>;

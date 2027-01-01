@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-03
-version: 1.0.10-draft
+version: 1.0.11-draft
 status: draft
 target_release: v1.0-MVP
 last_updated: 2027-01-01
@@ -430,8 +430,8 @@ Guards: P public, U signed in, S staff in scope (plus `dept_head` within ward sc
 | API-024 | v1.0-MVP | GET /officer/analytics/summary | S | AnalyticsQuery (`from?,to?,wardId?,departmentId?`; out-of-scope filter → 403) → AnalyticsSummaryRes `{totalIssues, byStatus, byCategory, medianAckHours, ageing}` |
 | API-025 | v1.0-MVP | GET /officer/analytics/heatmap | S | AnalyticsQuery (`from?,to?,wardId?,departmentId?`; out-of-scope filter → 403) → AnalyticsHeatmapRes `{points: [lat,lng,weight][]}` |
 | API-026 | v1.1-Pilot | GET /field/tasks | field_staff (own) or S (scope) | cursor → assigned issues |
-| API-027 | v1.0-MVP | GET /moderation/queue | M | cursor → page |
-| API-028 | v1.0-MVP | POST /moderation/issues/:id/decision | M | DecisionReq (reason required for reject) → detail |
+| API-027 | v1.0-MVP | GET /moderation/queue | M | ModerationQueueQuery (`filter=all\|pii\|flagged\|incorrect\|appealed\|stale\|hidden`, cursor) → ModerationQueuePage (ordered: privacy/PII → AI flagged → weighted incorrect → appealed/`manual_review` → stale pending) |
+| API-028 | v1.0-MVP | POST /moderation/issues/:id/decision | M | DecisionReq (reason required for `reject`/`hide`; `category` required for `recategorise`; self-moderation blocked for non-admin; clears `issue-media-public` on `reject`/`hide`; routes via `department_routing_rules` on `approve`/`recategorise`) → ModerationQueueItem |
 | API-029 | v1.0-MVP | POST /admin/staff | A | `{email, role, assignments[]}` → 201 (invite) |
 | API-030 | v1.0-MVP | PUT /admin/routing-rules | A | `{wardId, category, departmentId}` → 200 |
 | API-031 | v2.0 | GET /public/scorecard | P | `wardId?` → metrics |

@@ -3,6 +3,8 @@ import {
   AnalyticsSummaryRes,
   ApiError,
   MeRes,
+  ModerationQueueItem,
+  ModerationQueuePage,
   OfficerIssueDetail,
   OfficerQueuePage,
   OfficerRoutingOptionsRes,
@@ -12,7 +14,9 @@ import {
   type AnalyticsQuery,
   type AssignReq,
   type Category,
+  type DecisionReq,
   type IssueStatus,
+  type ModerationQueueFilter,
   type OfficerAgeFilter,
   type ResolutionReq,
   type SignUploadReq,
@@ -394,5 +398,50 @@ export function fetchAnalyticsHeatmap(
     accessToken,
     AnalyticsHeatmapRes,
     options,
+  );
+}
+
+export interface ModerationQueueFilterParams {
+  readonly filter?: ModerationQueueFilter;
+  readonly cursor?: string;
+  readonly limit?: number;
+}
+
+/** Builds URL query string for `API-027 GET /api/v1/moderation/queue`. */
+export function buildModerationQueueQueryString(params: ModerationQueueFilterParams): string {
+  const qs = new URLSearchParams();
+  if (params.filter && params.filter !== 'all') qs.set('filter', params.filter);
+  if (params.cursor) qs.set('cursor', params.cursor);
+  if (params.limit) qs.set('limit', String(params.limit));
+  const encoded = qs.toString();
+  return encoded ? `?${encoded}` : '';
+}
+
+/** Calls `API-027 GET /api/v1/moderation/queue`. */
+export function fetchModerationQueue(
+  params: ModerationQueueFilterParams,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<ModerationQueuePage> {
+  return requestJson(
+    `/moderation/queue${buildModerationQueueQueryString(params)}`,
+    accessToken,
+    ModerationQueuePage,
+    options,
+  );
+}
+
+/** Calls `API-028 POST /api/v1/moderation/issues/:id/decision`. */
+export function submitModerationDecision(
+  issueId: string,
+  body: DecisionReq,
+  accessToken: string,
+  options: ApiFetchOptions = {},
+): Promise<ModerationQueueItem> {
+  return requestJson(
+    `/moderation/issues/${encodeURIComponent(issueId)}/decision`,
+    accessToken,
+    ModerationQueueItem,
+    { ...options, method: 'POST', body },
   );
 }

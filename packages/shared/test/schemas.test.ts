@@ -25,6 +25,11 @@ import {
   MeRes,
   MediaPlaceholder,
   ModerationAction,
+  ModerationQueueCursorPayload,
+  ModerationQueueFilter,
+  ModerationQueueItem,
+  ModerationQueuePage,
+  ModerationQueueQuery,
   NearbyQuery,
   OFFICER_ACTIONABLE_VERIFICATION_STATUSES,
   OFFICER_ASSIGNABLE_STATUSES,
@@ -756,5 +761,83 @@ describe('analytics schemas (API-024, API-025)', () => {
     expect(
       AnalyticsHeatmapRes.parse({ points: [[19.077, 72.998, 4]] }).points,
     ).toHaveLength(1);
+  });
+});
+
+describe('moderation queue schemas (API-027, API-028)', () => {
+  it('validates ModerationQueueFilter, ModerationQueueQuery, item, page, and cursor', () => {
+    expect(ModerationQueueFilter.options).toEqual([
+      'all',
+      'pii',
+      'flagged',
+      'incorrect',
+      'appealed',
+      'stale',
+      'hidden',
+    ]);
+    expect(ModerationQueueQuery.parse({})).toEqual({ filter: 'all', limit: 20 });
+    expect(ModerationQueueQuery.parse({ filter: 'pii', limit: '10' })).toEqual({
+      filter: 'pii',
+      limit: 10,
+    });
+    expect(ModerationQueueQuery.safeParse({ filter: 'unknown' }).success).toBe(false);
+    expect(ModerationQueueQuery.safeParse({ limit: 51 }).success).toBe(false);
+
+    const item = ModerationQueueItem.parse({
+      id: UUID_1,
+      category: 'pothole',
+      categoryHint: 'pothole',
+      summary: 'Flagged image',
+      description: 'Possible plate visible',
+      location: VALID_GEO,
+      wardId: UUID_2,
+      wardName: 'Vashi Pilot',
+      departmentId: null,
+      departmentName: null,
+      verificationStatus: 'flagged',
+      status: 'open',
+      severity: 3,
+      confidence: 0.72,
+      suggestedAction: 'Review PII',
+      aiModel: 'gemini-3.5-flash-lite',
+      isAiGenerated: true,
+      isHidden: false,
+      fromGallery: true,
+      containsPii: true,
+      rejectionReason: null,
+      appealedAt: null,
+      appealReason: null,
+      incorrectCount: 3,
+      incorrectWeight: 5,
+      incorrectReasons: ['Already fixed'],
+      queueReason: 'pii',
+      priority: 1,
+      media: [
+        {
+          url: 'https://example.supabase.co/storage/v1/object/sign/issue-media-private/x.jpg',
+          kind: 'original',
+          blurred: false,
+          placeholder: null,
+        },
+      ],
+      createdAt: ISO_TS,
+    });
+    expect(ModerationQueuePage.parse({ items: [item], nextCursor: null }).items).toHaveLength(1);
+
+    const cursor = ModerationQueueCursorPayload.parse({
+      sort: 'moderation_queue',
+      priority: 2,
+      createdAt: ISO_TS,
+      id: UUID_1,
+    });
+    expect(CursorPayload.parse(cursor)).toEqual(cursor);
+    expect(
+      ModerationQueueCursorPayload.safeParse({
+        sort: 'moderation_queue',
+        priority: 0,
+        createdAt: ISO_TS,
+        id: UUID_1,
+      }).success,
+    ).toBe(false);
   });
 });

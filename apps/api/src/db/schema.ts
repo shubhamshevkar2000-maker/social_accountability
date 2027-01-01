@@ -241,3 +241,15 @@ export const pushTokens = pgTable('push_tokens', {
   platform: text('platform').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** DB-014 [v1.0-MVP]: audited moderator decisions. */
+export const moderationActions = pgTable('moderation_actions', {
+  id: bigint('id', { mode: 'bigint' }).generatedAlwaysAsIdentity().primaryKey(),
+  issueId: uuid('issue_id')
+    .notNull()
+    .references(() => issues.id, { onDelete: 'cascade' }),
+  moderatorId: uuid('moderator_id').references(() => users.id, { onDelete: 'set null' }),
+  action: text('action').notNull(),
+  reason: text('reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

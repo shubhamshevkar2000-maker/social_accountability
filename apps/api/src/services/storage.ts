@@ -40,6 +40,7 @@ export interface StorageClient {
     expectedContentType?: string,
   ): Promise<VerifiedObjectInfo>;
   deleteObject?(objectPath: string): Promise<void>;
+  deletePublicObject?(objectPath: string): Promise<void>;
 }
 
 export interface SupabaseStorageOptions {
@@ -229,6 +230,18 @@ export function createSupabaseStorageClient(options: SupabaseStorageOptions): St
       });
       if (!response.ok && response.status !== 404) {
         throw AppError.serviceUnavailable('Failed to delete uploaded object', 'STORAGE_ERROR');
+      }
+    },
+
+    async deletePublicObject(objectPath: string): Promise<void> {
+      const encodedPath = encodeObjectPath(objectPath);
+      const endpoint = `${baseUrl}/storage/v1/object/${PUBLIC_MEDIA_BUCKET}/${encodedPath}`;
+      const response = await fetchFn(endpoint, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+      if (!response.ok && response.status !== 404) {
+        throw AppError.serviceUnavailable('Failed to delete public media object', 'STORAGE_ERROR');
       }
     },
   };
